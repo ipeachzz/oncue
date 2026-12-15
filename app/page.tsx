@@ -114,6 +114,7 @@ const UI_COPY = {
     acceptJob: 'กดรับงาน',
     acceptedBadge: 'กดรับงานแล้ว',
     applicantsCount: 'คนกดรับงาน',
+    goSelectApplicant: 'ไปเลือกผู้สมัคร',
     viewApplicantProfile: 'ดูโปรไฟล์ผู้สมัคร',
     confirmApplicant: 'คอนเฟิร์มงาน',
     cancelApplicant: 'ยกเลิกทีมงาน',
@@ -137,9 +138,9 @@ const UI_COPY = {
     detailsPlaceholder: 'รายละเอียดเพิ่มเติม',
     submitPost: 'ยืนยันลงโพสต์',
     jobsTitle: 'สถานะคิวงานและการปิดจ็อบ',
-    jobsSubtitle: 'ทีมงานกดรับงาน → ผู้จ้างคอนเฟิร์ม → ทีมงานกดจบงาน → ผู้จ้างคอนเฟิร์มจบงาน + ดาว + รีวิว',
+    jobsSubtitle: 'ผู้จ้างเลือกผู้สมัครและคอนเฟิร์ม → ทีมงานกดจบงาน → ผู้จ้างคอนเฟิร์มจบงาน + ดาว + รีวิว',
     emptyJobs: 'ยังไม่มีรายการคิวงาน',
-    statusPendingHirer: 'รอผู้จ้างคอนเฟิร์ม',
+    statusPendingHirer: 'รอผู้จ้างเลือก / คอนเฟิร์ม',
     statusConfirmed: 'คอนเฟิร์มแล้ว • รอทีมงานจบงาน',
     statusPendingCompletion: 'ทีมงานจบงานแล้ว • รอผู้จ้างคอนเฟิร์มจบงาน',
     statusCompleted: 'ปิดจ็อบสมบูรณ์',
@@ -180,7 +181,7 @@ const UI_COPY = {
     usernameLabel: 'Username *',
     passwordLabel: 'Password *',
     nameLabel: 'ชื่อบนระบบ *',
-    emailLabel: 'อีเมล * (ห้ามซ้ำ)',
+    emailLabel: 'อีเมล *',
     cancel: 'ยกเลิก',
     confirmRegister: 'ยืนยันสมัครสมาชิก',
     confirmLogin: 'เข้าสู่ระบบ',
@@ -210,6 +211,7 @@ const UI_COPY = {
     acceptJob: 'Accept Job',
     acceptedBadge: 'Accepted',
     applicantsCount: 'applied',
+    goSelectApplicant: 'Select Crew',
     viewApplicantProfile: 'View Profile',
     confirmApplicant: 'Confirm',
     cancelApplicant: 'Cancel Crew',
@@ -233,9 +235,9 @@ const UI_COPY = {
     detailsPlaceholder: 'Additional details',
     submitPost: 'Publish Post',
     jobsTitle: 'Booking & Job Completion Flow',
-    jobsSubtitle: 'Crew accepts → Hirer confirms → Crew marks finished → Hirer confirms + star & review',
+    jobsSubtitle: 'Hirer selects & confirms → Crew marks finished → Hirer confirms + star & review',
     emptyJobs: 'No bookings yet.',
-    statusPendingHirer: 'Waiting for Hirer Confirm',
+    statusPendingHirer: 'Waiting for Hirer Selection',
     statusConfirmed: 'Confirmed • Waiting Crew Finish',
     statusPendingCompletion: 'Crew Finished • Waiting Hirer Confirm',
     statusCompleted: 'Completed',
@@ -276,7 +278,7 @@ const UI_COPY = {
     usernameLabel: 'Username *',
     passwordLabel: 'Password *',
     nameLabel: 'Display Name *',
-    emailLabel: 'Email * (Unique)',
+    emailLabel: 'Email *',
     cancel: 'Cancel',
     confirmRegister: 'Register Account',
     confirmLogin: 'Log In',
@@ -815,12 +817,23 @@ export default function OnCueHomePage() {
       }
 
       const duplicateEmail = usersList.some((u) => u.email.toLowerCase() === cleanEmail);
-      if (duplicateEmail) {
-        setAuthError(
+      let isDupInDb = false;
+      if (!duplicateEmail && supabase) {
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('email', cleanEmail)
+          .maybeSingle();
+        if (existingProfile) isDupInDb = true;
+      }
+
+      if (duplicateEmail || isDupInDb) {
+        const dupAlert =
           lang === 'th'
-            ? 'อีเมลนี้ถูกใช้งานแล้ว ห้ามใช้อีเมลซ้ำ กรุณาใช้อีเมลอื่นหรือเข้าสู่ระบบ'
-            : 'This email is already in use. Duplicate emails are not allowed.'
-        );
+            ? `อีเมล "${cleanEmail}" ถูกใช้งานแล้ว กรุณาใช้อีเมลอื่น`
+            : `Email "${cleanEmail}" is already in use. Please use another email.`;
+        setAuthError(dupAlert);
+        showToast(dupAlert);
         return;
       }
 
@@ -828,28 +841,13 @@ export default function OnCueHomePage() {
         (u) => u.username.toLowerCase() === cleanUsername.toLowerCase()
       );
       if (duplicateUsername) {
-        setAuthError(
+        const userDupAlert =
           lang === 'th'
             ? 'Username นี้ถูกใช้งานแล้ว กรุณาเปลี่ยน Username'
-            : 'This username is already taken.'
-        );
+            : 'This username is already taken.';
+        setAuthError(userDupAlert);
+        showToast(userDupAlert);
         return;
-      }
-
-      if (supabase) {
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('email', cleanEmail)
-          .maybeSingle();
-        if (existingProfile) {
-          setAuthError(
-            lang === 'th'
-              ? 'อีเมลนี้ถูกใช้งานแล้วในระบบ ห้ามใช้อีเมลซ้ำ'
-              : 'This email is already registered in the system.'
-          );
-          return;
-        }
       }
 
       const newAccount: UserAccount = {
@@ -1136,8 +1134,8 @@ export default function OnCueHomePage() {
     if (alreadyApplied) {
       showToast(
         lang === 'th'
-          ? 'คุณกดรับงานนี้ไปแล้ว รอผู้จ้างคอนเฟิร์ม'
-          : 'Already applied. Waiting for hirer.'
+          ? 'คุณกดรับงานนี้ไปแล้ว รอผู้จ้างเลือกและคอนเฟิร์ม'
+          : 'Already applied. Waiting for hirer selection.'
       );
       return;
     }
@@ -1162,13 +1160,18 @@ export default function OnCueHomePage() {
     setBookings((prev) => [booking, ...prev]);
     showToast(
       lang === 'th'
-        ? 'กดรับงานแล้ว! รอผู้จ้างงานกดคอนเฟิร์ม'
-        : 'Job accepted! Waiting for hirer confirmation.'
+        ? 'กดรับงานแล้ว! รอผู้จ้างงานไปเลือกและคอนเฟิร์ม'
+        : 'Job accepted! Waiting for hirer to select & confirm.'
     );
     pushNotification(
-      lang === 'th' ? 'มีทีมงานกดรับงาน • รอผู้จ้างคอนเฟิร์ม' : 'Crew applied • Awaiting hirer confirm',
-      `${currentUser.name} กดรับงาน "${post.title}"`
+      lang === 'th' ? 'มีทีมงานกดรับงาน • รอผู้จ้างเลือก' : 'Crew applied • Waiting for hirer',
+      `มีผู้สมัครใหม่สำหรับงาน "${post.title}"`
     );
+  };
+
+  const handleGoSelectApplicant = () => {
+    if (!requireAuth(t.goSelectApplicant)) return;
+    setActiveTab('jobs');
   };
 
   const handleHirerConfirmApplicant = (booking: JobBooking) => {
@@ -1721,56 +1724,19 @@ export default function OnCueHomePage() {
                         )}
 
                         {postApplicants.length > 0 && (
-                          <div className="space-y-2 rounded-xl border border-rose-500/25 bg-[#080508] p-2.5">
-                            <p className="text-[11px] font-extrabold text-rose-300">
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/25 bg-[#080508] px-3 py-2">
+                            <span className="text-[11px] font-extrabold text-rose-300">
                               {postApplicants.length} {t.applicantsCount}
-                            </p>
-                            {postApplicants.map((app) => (
-                              <div
-                                key={app.id}
-                                className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-rose-500/15 bg-[#12080E] px-2.5 py-1.5 text-[11px]"
+                            </span>
+                            {currentUser?.role === 'hirer' && (
+                              <button
+                                type="button"
+                                onClick={handleGoSelectApplicant}
+                                className="ruby-neon-btn rounded-lg px-2.5 py-1 text-[10px] font-extrabold text-white"
                               >
-                                <div className="min-w-0">
-                                  <VerifiedName
-                                    userId={app.crewId}
-                                    name={app.crewName}
-                                    className="font-bold text-white"
-                                  />
-                                  <span className="ml-1.5 text-[10px] text-rose-300">
-                                    ★ {app.crewRatingAvg.toFixed(1)}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setInspectingBooking(app)}
-                                    className="rounded-md border border-rose-400/40 bg-black/50 px-2 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-950"
-                                  >
-                                    {t.viewApplicantProfile}
-                                  </button>
-
-                                  {currentUser?.role === 'hirer' && app.status === 'pending_hirer' && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleHirerConfirmApplicant(app)}
-                                        className="ruby-neon-btn rounded-md px-2 py-1 text-[10px] font-extrabold text-white"
-                                      >
-                                        {t.confirmApplicant}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleHirerCancelApplicant(app)}
-                                        className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-[10px] font-bold text-neutral-300 hover:text-white"
-                                      >
-                                        {t.cancelApplicant}
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
+                                {t.goSelectApplicant}
+                              </button>
+                            )}
                           </div>
                         )}
 
@@ -2000,19 +1966,29 @@ export default function OnCueHomePage() {
                     </div>
 
                     <h3 className="text-sm font-extrabold text-white">{booking.jobTitle}</h3>
-                    <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
-                      <VerifiedName
-                        userId={booking.hirerId}
-                        name={booking.hirerName}
-                        className="text-rose-100"
-                      />
-                      <span>•</span>
-                      <VerifiedName
-                        userId={booking.crewId}
-                        name={booking.crewName}
-                        className="text-rose-100"
-                      />
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-neutral-400">
+                      <p className="flex flex-wrap items-center gap-1.5">
+                        <VerifiedName
+                          userId={booking.hirerId}
+                          name={booking.hirerName}
+                          className="text-rose-100"
+                        />
+                        <span>•</span>
+                        <VerifiedName
+                          userId={booking.crewId}
+                          name={booking.crewName}
+                          className="text-rose-100"
+                        />
+                        <span className="text-rose-300">★ {booking.crewRatingAvg.toFixed(1)}</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setInspectingBooking(booking)}
+                        className="rounded-md border border-rose-400/40 bg-black/50 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-950"
+                      >
+                        {t.viewApplicantProfile}
+                      </button>
+                    </div>
 
                     {booking.status === 'completed' && booking.ratingScore !== null && (
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5 text-xs space-y-1">
