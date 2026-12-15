@@ -763,9 +763,22 @@ export default function OnCueHomePage() {
       }
     }
     void loadInitialData();
-    return () => {
-      mounted = false;
-    };
+if (!supabase) return;
+const channel = supabase
+  .channel('public-posts-realtime')
+  .on(
+    'postgres_changes',
+    { event: '*', schema: 'public', table: 'posts' },
+    () => {
+      void loadInitialData();
+    }
+  )
+  .subscribe();
+
+return () => {
+  mounted = false;
+  void supabase.removeChannel(channel);
+};
   }, []);
 
   const openAuthModal = (mode: 'register' | 'login', message = '') => {
@@ -1150,21 +1163,34 @@ export default function OnCueHomePage() {
     );
 
     if (supabase) {
-      void supabase.from('posts').insert({
-        author_id: currentUser.id,
-        author_name: currentUser.name,
-        author_role: currentUser.role,
-        post_type: created.postType,
-        category: created.category,
-        title: created.title,
-        event_date: created.startDate,
-        start_date: created.startDate,
-        end_date: created.endDate,
-        location: created.location,
-        budget: created.budget,
-        details: created.details,
-        is_closed: false,
-      });
+      supabase
+        .from('posts')
+        .insert({
+          id: created.id,
+          author_id: currentUser.id,
+          author_name: currentUser.name,
+          author_role: currentUser.role,
+          post_type: created.postType,
+          category: created.category,
+          title: created.title,
+          event_date: created.startDate,
+          start_date: created.startDate,
+          end_date: created.endDate,
+          location: created.location,
+          budget: created.budget,
+          details: created.details,
+          is_closed: false,
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error('Post insert error:', error.message);
+            showToast(
+              lang === 'th'
+                ? `บันทึกโพสต์ไม่สำเร็จ: ${error.message}`
+                : `Failed to save post: ${error.message}`
+            );
+          }
+        });
     }
   };
 
