@@ -821,20 +821,31 @@ export default function OnCueHomePage() {
         : `Signed in as ${account.name}`
     );
 
-    if (supabase) {
-      void supabase.from('profiles').upsert({
-        id: account.id,
-        full_name: account.name,
-        username: account.username,
-        email: account.email,
-        role: account.role,
-        category: account.category,
-        rate_info: account.rateInfo,
-        bio: account.bio,
-        is_verified: account.isVerified,
-      });
+ if (supabase) {
+      supabase
+        .from('profiles')
+        .upsert({
+          id: account.id,
+          full_name: account.name ?? '',
+          username: account.username ?? '',
+          email: account.email ?? '',
+          role: account.role ?? 'crew',
+          category: account.category ?? '',
+          rate_info: account.rateInfo ?? '',
+          bio: account.bio ?? '',
+          is_verified: Boolean(account.isVerified),
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error('Auth profile upsert error:', error.message);
+            showToast(
+              lang === 'th'
+                ? `บันทึกโปรไฟล์ลงฐานข้อมูลไม่สำเร็จ: ${error.message}`
+                : `Failed to save profile: ${error.message}`
+            );
+          }
+        });
     }
-  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1031,18 +1042,28 @@ export default function OnCueHomePage() {
       )
     );
 
-    if (supabase) {
-      void supabase.from('profiles').upsert({
+if (supabase) {
+      const { error } = await supabase.from('profiles').upsert({
         id: updatedUser.id,
-        full_name: updatedUser.name,
-        username: updatedUser.username,
-        email: updatedUser.email,
-        role: updatedUser.role,
-        category: updatedUser.category,
-        rate_info: updatedUser.rateInfo,
-        bio: updatedUser.bio,
-        is_verified: updatedUser.isVerified,
+        full_name: updatedUser.name ?? '',
+        username: updatedUser.username ?? '',
+        email: updatedUser.email ?? '',
+        role: updatedUser.role ?? 'crew',
+        category: updatedUser.category ?? '',
+        rate_info: updatedUser.rateInfo ?? '',
+        bio: updatedUser.bio ?? '',
+        is_verified: Boolean(updatedUser.isVerified),
       });
+
+      if (error) {
+        console.error('Profile save error:', error.message);
+        showToast(
+          lang === 'th'
+            ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${error.message}`
+            : `Failed to save profile: ${error.message}`
+        );
+        return;
+      }
     }
 
     showToast(lang === 'th' ? 'บันทึกโปรไฟล์เรียบร้อยแล้ว' : 'Profile saved');
@@ -1203,8 +1224,21 @@ export default function OnCueHomePage() {
             ? `${u.name} ได้รับตราสัญลักษณ์ Verified จากแอดมิน`
             : `${u.name} ถูกถอดตราสัญลักษณ์ Verified`
         );
-        if (supabase) {
-          void supabase.from('profiles').update({ is_verified: nextVerified }).eq('id', u.id);
+ if (supabase) {
+          supabase
+            .from('profiles')
+            .update({ is_verified: nextVerified })
+            .eq('id', u.id)
+            .then(({ error }) => {
+              if (error) {
+                console.error('Verify update error:', error.message);
+                showToast(
+                  lang === 'th'
+                    ? `อัปเดตสถานะ Verified ไม่สำเร็จ: ${error.message}`
+                    : `Failed to update verified status: ${error.message}`
+                );
+              }
+            });
         }
         return { ...u, isVerified: nextVerified };
       })
