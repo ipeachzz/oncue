@@ -11,6 +11,7 @@ type PostType = 'hire' | 'seek';
 type BookingStatus = 'pending_hirer' | 'confirmed' | 'pending_hirer_completion' | 'completed';
 type ActiveTab = 'feed' | 'post' | 'jobs' | 'account' | 'admin';
 type AdminSubCategory = 'posts' | 'chats' | 'users';
+type FeedViewMode = 'list' | 'calendar';
 
 interface UserAccount {
   id: string;
@@ -36,7 +37,8 @@ interface JobPost {
   postType: PostType;
   category: CrewCategoryKey;
   title: string;
-  eventDate: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
   location: string;
   budget: string;
   details: string;
@@ -90,6 +92,12 @@ const UI_COPY = {
     heroGuestNote: 'เข้าสู่ระบบและยืนยันอีเมลก่อนเพื่อกดรับงาน โพสต์งาน และจัดการคิว',
     postHire: '+ ประกาศหาทีมงาน',
     postSeek: '+ เปิดรับคิวงาน',
+    viewList: 'รายการโพสต์',
+    viewCalendar: 'ตารางปฏิทิน',
+    calendarHint: 'เลือกวันที่ในปฏิทินเพื่อดูรายการงานหรือทีมงานที่ว่างในวันนั้น',
+    selectedDateLabel: 'รายการวันที่',
+    clearDateFilter: 'ดูทุกวัน',
+    postsCountUnit: 'งาน',
     categoryLabel: 'หมวดหมู่',
     allPosts: 'ทั้งหมด',
     hireFilter: 'หาทีมงาน',
@@ -105,7 +113,7 @@ const UI_COPY = {
     confirmApplicant: 'คอนเฟิร์มงาน',
     cancelApplicant: 'ยกเลิกทีมงาน',
     deletePost: 'ลบโพสต์',
-    emptyPosts: 'ไม่มีรายการในตัวกรองนี้',
+    emptyPosts: 'ไม่มีรายการในตัวกรองหรือวันที่เลือก',
     navHome: 'หน้าหลัก',
     navPost: 'โพสต์',
     navJobs: 'คิว',
@@ -117,6 +125,8 @@ const UI_COPY = {
     postTypeHire: 'หาทีมงาน',
     postTypeSeek: 'เปิดรับคิว',
     postTitlePlaceholder: 'หัวข้อโพสต์ *',
+    startDateLabel: 'ตั้งแต่วันที่ *',
+    endDateLabel: 'ถึงวันที่ *',
     budgetPlaceholder: 'เรตค่าตัว / งบ',
     locationPlaceholder: 'สถานที่ / จังหวัด',
     detailsPlaceholder: 'รายละเอียดเพิ่มเติม',
@@ -162,9 +172,8 @@ const UI_COPY = {
     modalAdmin: 'เข้าสู่ระบบแอดมิน',
     tabRegister: 'ลงทะเบียน',
     tabLogin: 'เข้าสู่ระบบ',
-    tabAdmin: 'แอดมิน',
-    usernameLabel: 'User *',
-    passwordLabel: 'Pass *',
+    usernameLabel: 'Username *',
+    passwordLabel: 'Password *',
     nameLabel: 'ชื่อบนระบบ *',
     emailLabel: 'อีเมล *',
     cancel: 'ยกเลิก',
@@ -181,6 +190,12 @@ const UI_COPY = {
     heroGuestNote: 'Sign up and verify your email first to accept jobs, post gigs, and manage bookings.',
     postHire: '+ Post Hiring',
     postSeek: '+ Post Availability',
+    viewList: 'Feed List',
+    viewCalendar: 'Calendar',
+    calendarHint: 'Tap a date on the calendar to inspect jobs or available crews on that day',
+    selectedDateLabel: 'Date',
+    clearDateFilter: 'Show All Dates',
+    postsCountUnit: 'posts',
     categoryLabel: 'Categories',
     allPosts: 'All',
     hireFilter: 'Hiring',
@@ -196,7 +211,7 @@ const UI_COPY = {
     confirmApplicant: 'Confirm',
     cancelApplicant: 'Cancel Crew',
     deletePost: 'Delete',
-    emptyPosts: 'No posts match this filter.',
+    emptyPosts: 'No posts match this filter or selected date.',
     navHome: 'Home',
     navPost: 'Post',
     navJobs: 'Bookings',
@@ -208,6 +223,8 @@ const UI_COPY = {
     postTypeHire: 'Hiring',
     postTypeSeek: 'Available',
     postTitlePlaceholder: 'Post title *',
+    startDateLabel: 'Start Date *',
+    endDateLabel: 'End Date *',
     budgetPlaceholder: 'Rate / Budget',
     locationPlaceholder: 'Location / Province',
     detailsPlaceholder: 'Additional details',
@@ -253,9 +270,8 @@ const UI_COPY = {
     modalAdmin: 'Admin Login',
     tabRegister: 'Register',
     tabLogin: 'Login',
-    tabAdmin: 'Admin',
-    usernameLabel: 'User *',
-    passwordLabel: 'Pass *',
+    usernameLabel: 'Username *',
+    passwordLabel: 'Password *',
     nameLabel: 'Display Name *',
     emailLabel: 'Email *',
     cancel: 'Cancel',
@@ -324,7 +340,8 @@ const INITIAL_POSTS: JobPost[] = [
     postType: 'hire',
     category: 'sound_en',
     title: 'ต้องการ Sound EN คุมระบบเสียงงานคอนเสิร์ตกลางแจ้ง',
-    eventDate: '2026-12-20',
+    startDate: '2026-12-20',
+    endDate: '2026-12-21',
     location: 'นนทบุรี',
     budget: '4,500 บาท / คิว',
     details: 'เช็กซาวด์บ่ายสอง เล่นจริงค่ำ คล่องมิกซ์ดิจิทัลและแก้ปัญหาหน้างานไว',
@@ -338,7 +355,8 @@ const INITIAL_POSTS: JobPost[] = [
     postType: 'hire',
     category: 'lighting',
     title: 'รับ Lighting Operator งานเปิดตัวสินค้า & โชว์แสงสี',
-    eventDate: '2026-12-22',
+    startDate: '2026-12-22',
+    endDate: '2026-12-22',
     location: 'กรุงเทพฯ',
     budget: '4,000 บาท / คิว',
     details: 'โปรแกรมคิวไฟล่วงหน้า 1 วัน คุมหน้างานวันจริงเต็มวัน',
@@ -352,7 +370,8 @@ const INITIAL_POSTS: JobPost[] = [
     postType: 'seek',
     category: 'sound_cue',
     title: 'รับงาน Sound Cue ปล่อยคิวเพลง/ซาวด์เอฟเฟกต์',
-    eventDate: '2026-12-25',
+    startDate: '2026-12-25',
+    endDate: '2026-12-27',
     location: 'กทม. - ปริมณฑล',
     budget: '3,500 บาท / คิว',
     details: 'พร้อมซ้อมคิวล่วงหน้า ปล่อยคิวแม่นยำตามไทม์ไลน์',
@@ -366,7 +385,8 @@ const INITIAL_POSTS: JobPost[] = [
     postType: 'hire',
     category: 'av_cue',
     title: 'หา AV Cue คุมสวิตช์ภาพ จอ LED และวิดีโอคิว',
-    eventDate: '2026-12-27',
+    startDate: '2026-12-27',
+    endDate: '2026-12-28',
     location: 'กรุงเทพฯ',
     budget: '4,200 บาท / คิว',
     details: 'ทำงานร่วมกับ Stage Manager ปล่อยคิวภาพและกราฟิกตรงจังหวะ',
@@ -416,29 +436,58 @@ function getCategoryLabel(key: CrewCategoryKey): string {
   return found ? found.label : key;
 }
 
+function formatDateRange(start: string, end: string): string {
+  if (!start && !end) return '-';
+  if (!end || start === end) return start;
+  return `${start} → ${end}`;
+}
+
+function isDateWithinRange(targetDate: string, startDate: string, endDate: string): boolean {
+  if (!targetDate) return true;
+  if (!startDate) return false;
+  const end = endDate || startDate;
+  return targetDate >= startDate && targetDate <= end;
+}
+
+function toISODate(year: number, monthZeroBased: number, day: number): string {
+  const m = String(monthZeroBased + 1).padStart(2, '0');
+  const d = String(day).padStart(2, '0');
+  return `${year}-${m}-${d}`;
+}
+
 export default function OnCueHomePage() {
   const [lang, setLang] = useState<Lang>('th');
   const t = UI_COPY[lang];
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('feed');
+  const [feedViewMode, setFeedViewMode] = useState<FeedViewMode>('list');
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('all');
   const [postTypeFilter, setPostTypeFilter] = useState<'all' | PostType | 'closed'>('all');
+
+  // สถานะปฏิทิน (ค่าเริ่มต้นเป็นเดือนธันวาคม 2026 ตามข้อมูลงานในระบบ)
+  const [calendarYear, setCalendarYear] = useState<number>(2026);
+  const [calendarMonth, setCalendarMonth] = useState<number>(11); // 0 = Jan, 11 = Dec
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>('');
 
   const [usersList, setUsersList] = useState<UserAccount[]>(INITIAL_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
+  // โมดอลลงทะเบียน / เข้าสู่ระบบผู้ใช้ทั่วไป
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'register' | 'login' | 'admin'>('register');
+  const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
   const [authUsername, setAuthUsername] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
-
-  const [adminUsernameInput, setAdminUsernameInput] = useState('');
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [pendingActionMessage, setPendingActionMessage] = useState('');
+
+  // โมดอลล็อกอินแอดมินแยกต่างหาก (เปิดจากปุ่มลับมุมขวาล่างสุด)
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminUsernameInput, setAdminUsernameInput] = useState('');
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+  const [adminAuthError, setAdminAuthError] = useState('');
 
   const [posts, setPosts] = useState<JobPost[]>(INITIAL_POSTS);
   const [bookings, setBookings] = useState<JobBooking[]>([]);
@@ -452,10 +501,12 @@ export default function OnCueHomePage() {
   const [selectedChatUserId, setSelectedChatUserId] = useState<string>(INITIAL_USERS[0].id);
   const [adminReplyText, setAdminReplyText] = useState('');
 
+  // ฟอร์มสร้างโพสต์ (กำหนดช่วงวัน startDate ถึง endDate)
   const [newPostType, setNewPostType] = useState<PostType>('hire');
   const [newPostCategory, setNewPostCategory] = useState<CrewCategoryKey>('sound_en');
   const [newPostTitle, setNewPostTitle] = useState('');
-  const [newPostDate, setNewPostDate] = useState('');
+  const [newPostStartDate, setNewPostStartDate] = useState('2026-12-20');
+  const [newPostEndDate, setNewPostEndDate] = useState('2026-12-20');
   const [newPostLocation, setNewPostLocation] = useState('');
   const [newPostBudget, setNewPostBudget] = useState('');
   const [newPostDetails, setNewPostDetails] = useState('');
@@ -464,7 +515,6 @@ export default function OnCueHomePage() {
 
   const isAdmin = currentUser?.role === 'admin';
 
-  // ตัวช่วยเช็กว่าชื่อหรือ ID นี้ได้รับตรา Verified จากแอดมินหรือยัง
   const isUserVerified = useCallback(
     (userId?: string, displayName?: string) => {
       if (userId && currentUser?.id === userId) {
@@ -483,7 +533,6 @@ export default function OnCueHomePage() {
     [currentUser, usersList]
   );
 
-  // คอมโพเนนต์แสดงชื่อ User พร้อมสัญลักษณ์ Verified ต่อท้ายเมื่อได้รับตรา
   const VerifiedName = useCallback(
     ({
       userId,
@@ -548,23 +597,28 @@ export default function OnCueHomePage() {
         .order('created_at', { ascending: false });
 
       if (mounted && dbPosts && dbPosts.length > 0) {
-        const mapped: JobPost[] = dbPosts.map((row: Record<string, unknown>) => ({
-          id: String(row.id ?? ''),
-          authorId: String(row.author_id ?? 'user'),
-          authorName: String(row.author_name ?? 'OnCue User'),
-          authorRole:
-            row.author_role === 'crew' ? 'crew' : row.author_role === 'admin' ? 'admin' : 'hirer',
-          postType: row.post_type === 'seek' ? 'seek' : 'hire',
-          category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
-            ? String(row.category)
-            : 'sound_en') as CrewCategoryKey,
-          title: String(row.title ?? 'รายการงาน'),
-          eventDate: String(row.event_date ?? '-'),
-          location: String(row.location ?? '-'),
-          budget: String(row.budget ?? '-'),
-          details: String(row.details ?? ''),
-          isClosed: Boolean(row.is_closed),
-        }));
+        const mapped: JobPost[] = dbPosts.map((row: Record<string, unknown>) => {
+          const startStr = String(row.start_date ?? row.event_date ?? '2026-12-20');
+          const endStr = String(row.end_date ?? startStr);
+          return {
+            id: String(row.id ?? ''),
+            authorId: String(row.author_id ?? 'user'),
+            authorName: String(row.author_name ?? 'OnCue User'),
+            authorRole:
+              row.author_role === 'crew' ? 'crew' : row.author_role === 'admin' ? 'admin' : 'hirer',
+            postType: row.post_type === 'seek' ? 'seek' : 'hire',
+            category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
+              ? String(row.category)
+              : 'sound_en') as CrewCategoryKey,
+            title: String(row.title ?? 'รายการงาน'),
+            startDate: startStr,
+            endDate: endStr,
+            location: String(row.location ?? '-'),
+            budget: String(row.budget ?? '-'),
+            details: String(row.details ?? ''),
+            isClosed: Boolean(row.is_closed),
+          };
+        });
         setPosts(mapped);
       }
     }
@@ -574,16 +628,19 @@ export default function OnCueHomePage() {
     };
   }, []);
 
-  const openAuthModal = (mode: 'register' | 'login' | 'admin', message = '') => {
+  const openAuthModal = (mode: 'register' | 'login', message = '') => {
     setAuthMode(mode);
     setAuthError('');
     setAwaitingEmailVerification(false);
-    if (mode === 'admin') {
-      setAdminUsernameInput('');
-      setAdminPasswordInput('');
-    }
     setPendingActionMessage(message);
     setAuthModalOpen(true);
+  };
+
+  const openAdminModal = () => {
+    setAdminUsernameInput('');
+    setAdminPasswordInput('');
+    setAdminAuthError('');
+    setAdminModalOpen(true);
   };
 
   const requireAuth = (actionLabel: string): boolean => {
@@ -608,7 +665,11 @@ export default function OnCueHomePage() {
     setUsersList((prev) => {
       const exists = prev.some((u) => u.id === verifiedAccount.id);
       return exists
-        ? prev.map((u) => (u.id === verifiedAccount.id ? { ...u, ...verifiedAccount, isVerified: u.isVerified || verifiedAccount.isVerified } : u))
+        ? prev.map((u) =>
+            u.id === verifiedAccount.id
+              ? { ...u, ...verifiedAccount, isVerified: u.isVerified || verifiedAccount.isVerified }
+              : u
+          )
         : [verifiedAccount, ...prev];
     });
     setCurrentUser(verifiedAccount);
@@ -641,44 +702,6 @@ export default function OnCueHomePage() {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (authMode === 'admin') {
-      if (
-        adminUsernameInput.trim() === ADMIN_CREDENTIALS.username &&
-        adminPasswordInput === ADMIN_CREDENTIALS.password
-      ) {
-        const adminAccount: UserAccount = {
-          id: 'admin-01',
-          name: 'admin01',
-          username: 'admin01',
-          email: 'admin01@oncue.app',
-          role: 'admin',
-          category: 'sound_en',
-          bio: 'Administrator',
-          isBanned: false,
-          isVerified: true,
-          emailVerified: true,
-          completedJobs: 0,
-          ratingSum: 0,
-          ratingAvg: 5.0,
-        };
-        setCurrentUser(adminAccount);
-        setAdminUsernameInput('');
-        setAdminPasswordInput('');
-        setAuthError('');
-        setPendingActionMessage('');
-        setAuthModalOpen(false);
-        setActiveTab('admin');
-        showToast(lang === 'th' ? 'เข้าสู่ระบบแอดมินสำเร็จ' : 'Admin login success');
-      } else {
-        setAuthError(
-          lang === 'th'
-            ? 'User หรือ Pass แอดมินไม่ถูกต้อง'
-            : 'Invalid admin user or pass.'
-        );
-      }
-      return;
-    }
-
     const cleanUsername = authUsername.trim();
     const cleanPassword = authPassword.trim();
     const cleanName = authName.trim();
@@ -686,7 +709,7 @@ export default function OnCueHomePage() {
 
     if (!cleanUsername || !cleanPassword) {
       setAuthError(
-        lang === 'th' ? 'กรุณากรอก User และ Pass' : 'Please enter User and Pass.'
+        lang === 'th' ? 'กรุณากรอก Username และ Password' : 'Please enter Username and Password.'
       );
       return;
     }
@@ -764,6 +787,43 @@ export default function OnCueHomePage() {
     finalizeUserSession(loginAccount, false);
   };
 
+  const handleAdminLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      adminUsernameInput.trim() === ADMIN_CREDENTIALS.username &&
+      adminPasswordInput === ADMIN_CREDENTIALS.password
+    ) {
+      const adminAccount: UserAccount = {
+        id: 'admin-01',
+        name: 'admin01',
+        username: 'admin01',
+        email: 'admin01@oncue.app',
+        role: 'admin',
+        category: 'sound_en',
+        bio: 'Administrator',
+        isBanned: false,
+        isVerified: true,
+        emailVerified: true,
+        completedJobs: 0,
+        ratingSum: 0,
+        ratingAvg: 5.0,
+      };
+      setCurrentUser(adminAccount);
+      setAdminUsernameInput('');
+      setAdminPasswordInput('');
+      setAdminAuthError('');
+      setAdminModalOpen(false);
+      setActiveTab('admin');
+      showToast(lang === 'th' ? 'เข้าสู่ระบบแอดมินสำเร็จ' : 'Admin login success');
+    } else {
+      setAdminAuthError(
+        lang === 'th'
+          ? 'Username หรือ Password แอดมินไม่ถูกต้อง'
+          : 'Invalid admin username or password.'
+      );
+    }
+  };
+
   const handleConfirmEmailLinkDone = () => {
     const newAccount: UserAccount = {
       id: `user-${authUsername.trim().toLowerCase()}-${Date.now()}`,
@@ -792,6 +852,10 @@ export default function OnCueHomePage() {
   const handleOpenPostTab = (presetType?: PostType) => {
     if (!requireAuth(presetType === 'seek' ? t.postSeek : t.postHire)) return;
     if (presetType) setNewPostType(presetType);
+    if (selectedCalendarDate) {
+      setNewPostStartDate(selectedCalendarDate);
+      setNewPostEndDate(selectedCalendarDate);
+    }
     setActiveTab('post');
   };
 
@@ -805,6 +869,14 @@ export default function OnCueHomePage() {
       return;
     }
 
+    if (!newPostStartDate) {
+      showToast(lang === 'th' ? 'กรุณาระบุวันเริ่มงาน' : 'Please select start date.');
+      return;
+    }
+
+    const safeEndDate =
+      newPostEndDate && newPostEndDate >= newPostStartDate ? newPostEndDate : newPostStartDate;
+
     const created: JobPost = {
       id: `post-${Date.now()}`,
       authorId: currentUser.id,
@@ -813,7 +885,8 @@ export default function OnCueHomePage() {
       postType: newPostType,
       category: newPostCategory,
       title: newPostTitle.trim(),
-      eventDate: newPostDate || (lang === 'th' ? 'ยังไม่ระบุวัน' : 'TBD'),
+      startDate: newPostStartDate,
+      endDate: safeEndDate,
       location: newPostLocation.trim() || (lang === 'th' ? 'ยังไม่ระบุสถานที่' : 'TBD'),
       budget: newPostBudget.trim() || (lang === 'th' ? 'ตกลงหน้างาน' : 'Negotiable'),
       details: newPostDetails.trim(),
@@ -822,7 +895,6 @@ export default function OnCueHomePage() {
 
     setPosts((prev) => [created, ...prev]);
     setNewPostTitle('');
-    setNewPostDate('');
     setNewPostLocation('');
     setNewPostBudget('');
     setNewPostDetails('');
@@ -830,7 +902,7 @@ export default function OnCueHomePage() {
     showToast(lang === 'th' ? 'เผยแพร่โพสต์แล้ว' : 'Post published');
     pushNotification(
       lang === 'th' ? 'มีโพสต์ใหม่' : 'New post',
-      `${currentUser.name}: "${created.title}"`
+      `${currentUser.name}: "${created.title}" (${formatDateRange(created.startDate, created.endDate)})`
     );
 
     if (supabase) {
@@ -841,7 +913,9 @@ export default function OnCueHomePage() {
         post_type: created.postType,
         category: created.category,
         title: created.title,
-        event_date: newPostDate || null,
+        event_date: created.startDate,
+        start_date: created.startDate,
+        end_date: created.endDate,
         location: created.location,
         budget: created.budget,
         details: created.details,
@@ -888,7 +962,6 @@ export default function OnCueHomePage() {
     );
   };
 
-  // โหมดแอดมิน: เพิ่มหรือถอดสัญลักษณ์รับรองการันตี (Verified) ให้ User
   const handleToggleVerifyUser = (userId: string) => {
     if (!isAdmin) return;
     setUsersList((prev) =>
@@ -915,7 +988,9 @@ export default function OnCueHomePage() {
             : nextVerified
             ? `Verified badge granted to ${u.name}`
             : `Verified badge removed from ${u.name}`,
-          nextVerified ? `${u.name} ได้รับตราสัญลักษณ์ Verified จากแอดมิน` : `${u.name} ถูกถอดตราสัญลักษณ์ Verified`
+          nextVerified
+            ? `${u.name} ได้รับตราสัญลักษณ์ Verified จากแอดมิน`
+            : `${u.name} ถูกถอดตราสัญลักษณ์ Verified`
         );
         if (supabase) {
           void supabase.from('profiles').update({ is_verified: nextVerified }).eq('id', u.id);
@@ -941,7 +1016,13 @@ export default function OnCueHomePage() {
             : `Unbanned ${u.name}`
         );
         pushNotification(
-          lang === 'th' ? (nextBanned ? 'แบนผู้ใช้' : 'ปลดแบนผู้ใช้') : nextBanned ? 'Banned' : 'Unbanned',
+          lang === 'th'
+            ? nextBanned
+              ? 'แบนผู้ใช้'
+              : 'ปลดแบนผู้ใช้'
+            : nextBanned
+            ? 'Banned'
+            : 'Unbanned',
           `${u.name}`
         );
         return { ...u, isBanned: nextBanned };
@@ -962,7 +1043,11 @@ export default function OnCueHomePage() {
       (b) => b.postId === post.id && b.crewId === currentUser.id
     );
     if (alreadyApplied) {
-      showToast(lang === 'th' ? 'คุณกดรับงานนี้ไปแล้ว รอผู้จ้างคอนเฟิร์ม' : 'Already applied. Waiting for hirer.');
+      showToast(
+        lang === 'th'
+          ? 'คุณกดรับงานนี้ไปแล้ว รอผู้จ้างคอนเฟิร์ม'
+          : 'Already applied. Waiting for hirer.'
+      );
       return;
     }
 
@@ -1059,7 +1144,9 @@ export default function OnCueHomePage() {
         : 'Marked finished by crew! Waiting for hirer confirmation + rating.'
     );
     pushNotification(
-      lang === 'th' ? 'ทีมงานกดจบงาน • รอผู้จ้างคอนเฟิร์มจบงาน' : 'Crew finished • Awaiting hirer confirm',
+      lang === 'th'
+        ? 'ทีมงานกดจบงาน • รอผู้จ้างคอนเฟิร์มจบงาน'
+        : 'Crew finished • Awaiting hirer confirm',
       `งาน "${finishedTitle}" รอผู้จ้างคอนเฟิร์มจบงานและให้คะแนน/รีวิว`
     );
   };
@@ -1120,14 +1207,57 @@ export default function OnCueHomePage() {
     setCompletingBooking(null);
   };
 
+  // คำนวณวันในเดือนสำหรับตารางปฏิทิน
+  const calendarDays = useMemo(() => {
+    const firstDayWeekday = new Date(calendarYear, calendarMonth, 1).getDay(); // 0 = Sun
+    const totalDaysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+    const cells: Array<{ day: number | null; iso: string }> = [];
+
+    for (let i = 0; i < firstDayWeekday; i++) {
+      cells.push({ day: null, iso: `empty-${i}` });
+    }
+    for (let d = 1; d <= totalDaysInMonth; d++) {
+      cells.push({ day: d, iso: toISODate(calendarYear, calendarMonth, d) });
+    }
+    return cells;
+  }, [calendarYear, calendarMonth]);
+
+  const calendarMonthLabel = useMemo(() => {
+    const dt = new Date(calendarYear, calendarMonth, 1);
+    return dt.toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
+  }, [calendarYear, calendarMonth, lang]);
+
+  const handlePrevMonth = () => {
+    if (calendarMonth === 0) {
+      setCalendarYear((y) => y - 1);
+      setCalendarMonth(11);
+    } else {
+      setCalendarMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (calendarMonth === 11) {
+      setCalendarYear((y) => y + 1);
+      setCalendarMonth(0);
+    } else {
+      setCalendarMonth((m) => m + 1);
+    }
+  };
+
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
       const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
-      if (postTypeFilter === 'closed') return matchCategory && post.isClosed;
-      if (postTypeFilter === 'all') return matchCategory && !post.isClosed;
-      return matchCategory && !post.isClosed && post.postType === postTypeFilter;
+      const matchDate = isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate);
+      if (!matchCategory || !matchDate) return false;
+      if (postTypeFilter === 'closed') return post.isClosed;
+      if (postTypeFilter === 'all') return !post.isClosed;
+      return !post.isClosed && post.postType === postTypeFilter;
     });
-  }, [posts, selectedCategory, postTypeFilter]);
+  }, [posts, selectedCategory, postTypeFilter, selectedCalendarDate]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
 
@@ -1139,6 +1269,11 @@ export default function OnCueHomePage() {
     () => chats.filter((m) => m.threadUserId === selectedChatUserId),
     [chats, selectedChatUserId]
   );
+
+  const weekdayLabels =
+    lang === 'th'
+      ? ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
+      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   return (
     <div className="min-h-screen w-full bg-[#060508] text-white sm:py-4">
@@ -1249,7 +1384,122 @@ export default function OnCueHomePage() {
                 </div>
               </section>
 
+              {/* แถบสลับโหมด: รายการโพสต์ vs ตารางปฏิทิน */}
               <section className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/25 p-3">
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-rose-500/25 bg-[#080508] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setFeedViewMode('list')}
+                    className={`rounded-lg py-1.5 text-xs font-extrabold transition ${
+                      feedViewMode === 'list' ? 'ruby-neon-btn text-white' : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {t.viewList}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFeedViewMode('calendar')}
+                    className={`rounded-lg py-1.5 text-xs font-extrabold transition ${
+                      feedViewMode === 'calendar' ? 'ruby-neon-btn text-white' : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {t.viewCalendar}
+                  </button>
+                </div>
+
+                {/* ตารางปฏิทินสำหรับกดดูงานตามวันที่ */}
+                {feedViewMode === 'calendar' && (
+                  <div className="space-y-2.5 rounded-xl border border-rose-500/25 bg-[#080508] p-2.5">
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={handlePrevMonth}
+                        className="rounded-lg border border-rose-500/30 bg-[#14090F] px-2.5 py-1 text-xs font-bold text-rose-200 hover:text-white"
+                      >
+                        ◀
+                      </button>
+                      <span className="text-xs font-extrabold text-white">{calendarMonthLabel}</span>
+                      <button
+                        type="button"
+                        onClick={handleNextMonth}
+                        className="rounded-lg border border-rose-500/30 bg-[#14090F] px-2.5 py-1 text-xs font-bold text-rose-200 hover:text-white"
+                      >
+                        ▶
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-rose-300/80">
+                      {weekdayLabels.map((w) => (
+                        <div key={w} className="py-0.5">
+                          {w}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1">
+                      {calendarDays.map((cell) => {
+                        if (!cell.day) {
+                          return <div key={cell.iso} className="h-11 rounded-lg" />;
+                        }
+
+                        const matchingCount = posts.filter((p) => {
+                          const catOk = selectedCategory === 'all' || p.category === selectedCategory;
+                          return catOk && isDateWithinRange(cell.iso, p.startDate, p.endDate);
+                        }).length;
+
+                        const isSelected = selectedCalendarDate === cell.iso;
+
+                        return (
+                          <button
+                            key={cell.iso}
+                            type="button"
+                            onClick={() =>
+                              setSelectedCalendarDate((prev) => (prev === cell.iso ? '' : cell.iso))
+                            }
+                            className={`flex h-11 flex-col items-center justify-center rounded-lg border text-xs transition ${
+                              isSelected
+                                ? 'ruby-neon-btn border-rose-200 font-black text-white'
+                                : matchingCount > 0
+                                ? 'border-rose-400/45 bg-rose-950/45 font-bold text-white hover:border-rose-300'
+                                : 'border-rose-500/15 bg-[#11080D] text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            <span>{cell.day}</span>
+                            {matchingCount > 0 && (
+                              <span
+                                className={`mt-0.5 rounded-full px-1.5 text-[9px] font-extrabold leading-tight ${
+                                  isSelected
+                                    ? 'bg-black/45 text-white'
+                                    : 'bg-rose-500/80 text-white'
+                                }`}
+                              >
+                                {matchingCount}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                      <span className="text-neutral-400">
+                        {selectedCalendarDate
+                          ? `${t.selectedDateLabel}: ${selectedCalendarDate}`
+                          : t.calendarHint}
+                      </span>
+                      {selectedCalendarDate && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCalendarDate('')}
+                          className="shrink-0 rounded-lg border border-rose-400/40 bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold text-rose-200"
+                        >
+                          {t.clearDateFilter}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between gap-1.5">
                   <span className="text-[11px] font-extrabold text-rose-300">{t.categoryLabel}</span>
                   <div className="flex flex-wrap gap-0.5 rounded-lg border border-rose-500/25 bg-[#080508] p-0.5 text-[10px]">
@@ -1401,7 +1651,7 @@ export default function OnCueHomePage() {
                               <VerifiedName userId={post.authorId} name={post.authorName} />
                             </p>
                             <p className="truncate">
-                              {post.eventDate} • {post.location}
+                              {formatDateRange(post.startDate, post.endDate)} • {post.location}
                             </p>
                           </div>
 
@@ -1511,13 +1761,42 @@ export default function OnCueHomePage() {
                     className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
                   />
 
+                  {/* กำหนดช่วงวัน: ตั้งแต่วันที่ ถึงวันที่ */}
                   <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="date"
-                      value={newPostDate}
-                      onChange={(e) => setNewPostDate(e.target.value)}
-                      className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
-                    />
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold text-rose-200">
+                        {t.startDateLabel}
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={newPostStartDate}
+                        onChange={(e) => {
+                          const nextStart = e.target.value;
+                          setNewPostStartDate(nextStart);
+                          if (!newPostEndDate || newPostEndDate < nextStart) {
+                            setNewPostEndDate(nextStart);
+                          }
+                        }}
+                        className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold text-rose-200">
+                        {t.endDateLabel}
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        min={newPostStartDate}
+                        value={newPostEndDate}
+                        onChange={(e) => setNewPostEndDate(e.target.value)}
+                        className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
                       value={newPostBudget}
@@ -1525,15 +1804,14 @@ export default function OnCueHomePage() {
                       placeholder={t.budgetPlaceholder}
                       className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
                     />
+                    <input
+                      type="text"
+                      value={newPostLocation}
+                      onChange={(e) => setNewPostLocation(e.target.value)}
+                      placeholder={t.locationPlaceholder}
+                      className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                    />
                   </div>
-
-                  <input
-                    type="text"
-                    value={newPostLocation}
-                    onChange={(e) => setNewPostLocation(e.target.value)}
-                    placeholder={t.locationPlaceholder}
-                    className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
-                  />
 
                   <textarea
                     rows={3}
@@ -1763,7 +2041,7 @@ export default function OnCueHomePage() {
                   <h2 className="text-base font-extrabold text-rose-400">{t.modalAdmin}</h2>
                   <button
                     type="button"
-                    onClick={() => openAuthModal('admin')}
+                    onClick={openAdminModal}
                     className="ruby-neon-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white"
                   >
                     {t.confirmAdmin}
@@ -1841,7 +2119,8 @@ export default function OnCueHomePage() {
                               </div>
                               <p className="mt-1 truncate text-xs font-extrabold text-white">{post.title}</p>
                               <p className="truncate text-[10px] text-neutral-400">
-                                <VerifiedName userId={post.authorId} name={post.authorName} /> • {post.budget}
+                                <VerifiedName userId={post.authorId} name={post.authorName} /> •{' '}
+                                {formatDateRange(post.startDate, post.endDate)}
                               </p>
                             </div>
                             <button
@@ -1988,6 +2267,17 @@ export default function OnCueHomePage() {
               )}
             </section>
           )}
+
+          {/* แอบทางเข้า admin ไว้ด้านล่างสุดมุมขวามือ */}
+          <div className="mt-6 flex justify-end pb-2">
+            <button
+              type="button"
+              onClick={() => (isAdmin ? setActiveTab('admin') : openAdminModal())}
+              className="text-[10px] lowercase tracking-wider text-neutral-700 transition hover:text-rose-300"
+            >
+              admin
+            </button>
+          </div>
         </main>
 
         {currentUser && (
@@ -2067,6 +2357,7 @@ export default function OnCueHomePage() {
         )}
       </div>
 
+      {/* โมดอลดูโปรไฟล์ทีมงานที่กดสมัครงานเข้ามา */}
       {inspectingBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <div className="ruby-sheen-card w-full max-w-[380px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white">
@@ -2123,6 +2414,7 @@ export default function OnCueHomePage() {
         </div>
       )}
 
+      {/* โมดอลลงทะเบียน & เข้าสู่ระบบสำหรับผู้ใช้ (แยกแอดมินออกไปแล้ว + ใช้ Username / Password) */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <form
@@ -2131,11 +2423,7 @@ export default function OnCueHomePage() {
           >
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-base font-extrabold text-rose-400">
-                {authMode === 'admin'
-                  ? t.modalAdmin
-                  : authMode === 'register'
-                  ? t.modalRegister
-                  : t.modalLogin}
+                {authMode === 'register' ? t.modalRegister : t.modalLogin}
               </h2>
               <button
                 type="button"
@@ -2152,7 +2440,7 @@ export default function OnCueHomePage() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-rose-500/25 bg-[#0A0609] p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-rose-500/25 bg-[#0A0609] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -2179,53 +2467,9 @@ export default function OnCueHomePage() {
               >
                 {t.tabLogin}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('admin');
-                  setAuthError('');
-                  setAwaitingEmailVerification(false);
-                  setAdminUsernameInput('');
-                  setAdminPasswordInput('');
-                }}
-                className={`rounded-lg py-1.5 text-[11px] font-bold ${
-                  authMode === 'admin' ? 'ruby-neon-btn text-white' : 'text-neutral-400'
-                }`}
-              >
-                {t.tabAdmin}
-              </button>
             </div>
 
-            {authMode === 'admin' ? (
-              <div className="space-y-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-rose-100">Admin User</label>
-                  <input
-                    type="text"
-                    autoComplete="off"
-                    value={adminUsernameInput}
-                    onChange={(e) => {
-                      setAdminUsernameInput(e.target.value);
-                      setAuthError('');
-                    }}
-                    className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-rose-100">Admin Password</label>
-                  <input
-                    type="password"
-                    autoComplete="off"
-                    value={adminPasswordInput}
-                    onChange={(e) => {
-                      setAdminPasswordInput(e.target.value);
-                      setAuthError('');
-                    }}
-                    className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-            ) : awaitingEmailVerification ? (
+            {awaitingEmailVerification ? (
               <div className="space-y-3 rounded-xl border border-rose-400/40 bg-[#0A0609] p-3.5 text-center">
                 <p className="text-xs font-bold text-rose-300">
                   {lang === 'th'
@@ -2349,14 +2593,83 @@ export default function OnCueHomePage() {
                   type="submit"
                   className="ruby-neon-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white"
                 >
-                  {authMode === 'admin'
-                    ? t.confirmAdmin
-                    : authMode === 'register'
-                    ? t.confirmRegister
-                    : t.confirmLogin}
+                  {authMode === 'register' ? t.confirmRegister : t.confirmLogin}
                 </button>
               </div>
             )}
+          </form>
+        </div>
+      )}
+
+      {/* โมดอลเข้าสู่ระบบแอดมินแยกต่างหาก (เปิดจากคำว่า admin มุมขวาล่างสุด) */}
+      {adminModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
+          <form
+            onSubmit={handleAdminLoginSubmit}
+            className="ruby-sheen-card w-full max-w-[360px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-rose-400">{t.modalAdmin}</h2>
+              <button
+                type="button"
+                onClick={() => setAdminModalOpen(false)}
+                className="rounded-lg border border-rose-500/30 bg-[#0A0609] px-2 py-1 text-xs text-neutral-400"
+              >
+                {t.close}
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <div>
+                <label className="block text-xs font-bold text-rose-100">{t.usernameLabel}</label>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={adminUsernameInput}
+                  onChange={(e) => {
+                    setAdminUsernameInput(e.target.value);
+                    setAdminAuthError('');
+                  }}
+                  className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-rose-100">{t.passwordLabel}</label>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={adminPasswordInput}
+                  onChange={(e) => {
+                    setAdminPasswordInput(e.target.value);
+                    setAdminAuthError('');
+                  }}
+                  className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {adminAuthError && (
+              <p className="rounded-lg border border-rose-400/50 bg-rose-950/60 px-3 py-1.5 text-xs text-rose-200">
+                {adminAuthError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setAdminModalOpen(false)}
+                className="rounded-xl border border-rose-500/25 bg-[#14090F] px-3.5 py-2 text-xs font-bold text-neutral-300"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="submit"
+                className="ruby-neon-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white"
+              >
+                {t.confirmAdmin}
+              </button>
+            </div>
           </form>
         </div>
       )}
