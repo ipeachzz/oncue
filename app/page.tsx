@@ -115,11 +115,11 @@ const UI_COPY = {
     hireTag: 'หาทีมงาน',
     seekTag: 'หางาน',
     closedTag: 'ยืนยันผู้สมัครแล้ว',
-    acceptJob: 'กดรับงาน',
-    applySeekJob: 'กดสมัครงาน',
-    acceptedBadge: 'กดรับงานแล้ว',
+    acceptJob: 'สมัครงาน',
+    applySeekJob: 'รับงาน',
+    acceptedBadge: 'สมัครงานแล้ว',
     appliedBadge: 'กดสมัครแล้ว',
-    applicantsCount: 'คนกดรับงาน',
+    applicantsCount: 'คนสมัครงาน',
     seekApplicantsCount: 'คนสมัคร',
     goSelectApplicant: 'ไปเลือกผู้สมัคร',
     viewApplicantProfile: 'ดูโปรไฟล์ผู้สมัคร',
@@ -1384,14 +1384,14 @@ return () => {
       lang === 'th'
         ? post.postType === 'seek'
           ? 'กดสมัครแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
-          : 'กดรับงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
+          : 'สมัครงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
         : 'Submitted! Added to queue for hirer selection.'
     );
     pushNotification(
       lang === 'th'
         ? post.postType === 'seek'
           ? 'มีคนสมัครงานหางาน • ขึ้นในคิวแล้ว'
-          : 'มีคนกดรับงาน • ขึ้นในคิวแล้ว'
+          : 'มีคนสมัครงาน • ขึ้นในคิวแล้ว'
         : 'New applicant in queue',
       `มีผู้สมัครใหม่สำหรับ "${post.title}"`
     );
