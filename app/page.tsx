@@ -99,9 +99,9 @@ const UI_COPY = {
     postSeek: '+ หางาน',
     viewList: 'รายการโพสต์',
     viewCalendar: 'ดูในรูปแบบปฏิทิน',
-    calendarHint: 'เลือกวันที่ในปฏิทินเพื่อดูรายการของวันนั้น',
-    selectedDateLabel: 'รายการวันที่',
-    clearDateFilter: 'ล้างวันที่เลือก',
+    calendarHint: 'กดเลือกวันที่ในปฏิทินเพื่อกรองโพสต์ด้านล่างให้เหลือเฉพาะวันนั้น',
+    selectedDateLabel: 'กำลังแสดงเฉพาะวันที่',
+    clearDateFilter: 'ดูทุกวัน',
     categoryLabel: 'หมวดหมู่',
     allPosts: 'ทั้งหมด',
     hireFilter: 'หาทีมงาน',
@@ -196,9 +196,9 @@ const UI_COPY = {
     postSeek: '+ Looking for Work',
     viewList: 'Feed List',
     viewCalendar: 'Calendar Grid',
-    calendarHint: 'Tap a date on the calendar to inspect items on that day',
-    selectedDateLabel: 'Selected Date',
-    clearDateFilter: 'Clear Date',
+    calendarHint: 'Tap a date on the calendar to filter posts below to that day only',
+    selectedDateLabel: 'Showing Date',
+    clearDateFilter: 'Show All Days',
     categoryLabel: 'Categories',
     allPosts: 'All',
     hireFilter: 'Hiring',
@@ -823,7 +823,6 @@ export default function OnCueHomePage() {
       return;
     }
 
-    // โหมดเข้าสู่ระบบ: ต้องลงทะเบียนไว้ก่อนเท่านั้น
     const matched = usersList.find(
       (u) =>
         u.username.toLowerCase() === cleanUsername.toLowerCase() ||
@@ -1361,23 +1360,21 @@ export default function OnCueHomePage() {
     }
   };
 
-  const postsOnSelectedCalendarDate = useMemo(() => {
-    if (!selectedCalendarDate) return [];
-    return posts.filter((post) => {
-      const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
-      return matchCategory && isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate);
-    });
-  }, [posts, selectedCalendarDate, selectedCategory]);
-
+  // เมื่อกดเลือกวันบนปฏิทิน จะกรองโพสต์ด้านล่างให้เหลือเฉพาะวันที่กด (ถ้าไม่ได้กดวัน จะแสดงทุกวันตามหมวดหมู่)
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
       const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
       if (!matchCategory) return false;
+
+      if (selectedCalendarDate && !isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate)) {
+        return false;
+      }
+
       if (postTypeFilter === 'closed') return post.isClosed;
       if (postTypeFilter === 'all') return !post.isClosed;
       return !post.isClosed && post.postType === postTypeFilter;
     });
-  }, [posts, selectedCategory, postTypeFilter]);
+  }, [posts, selectedCategory, selectedCalendarDate, postTypeFilter]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
 
@@ -1562,7 +1559,13 @@ export default function OnCueHomePage() {
 
                         const matchingCount = posts.filter((p) => {
                           const catOk = selectedCategory === 'all' || p.category === selectedCategory;
-                          return catOk && isDateWithinRange(cell.iso, p.startDate, p.endDate);
+                          const statusOk =
+                            postTypeFilter === 'closed'
+                              ? p.isClosed
+                              : postTypeFilter === 'all'
+                              ? !p.isClosed
+                              : !p.isClosed && p.postType === postTypeFilter;
+                          return catOk && statusOk && isDateWithinRange(cell.iso, p.startDate, p.endDate);
                         }).length;
 
                         const isSelected = selectedCalendarDate === cell.iso;
@@ -1600,46 +1603,17 @@ export default function OnCueHomePage() {
                     </div>
 
                     {selectedCalendarDate ? (
-                      <div className="space-y-1.5 rounded-xl border border-rose-400/35 bg-[#12080E] p-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-extrabold text-rose-300">
-                            {t.selectedDateLabel}: {selectedCalendarDate} ({postsOnSelectedCalendarDate.length})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedCalendarDate('')}
-                            className="rounded-md border border-rose-400/40 bg-black/50 px-2 py-0.5 text-[10px] font-bold text-rose-200"
-                          >
-                            {t.clearDateFilter}
-                          </button>
-                        </div>
-
-                        {postsOnSelectedCalendarDate.length === 0 ? (
-                          <p className="text-[11px] text-neutral-400">{t.emptyPosts}</p>
-                        ) : (
-                          <div className="space-y-1.5">
-                            {postsOnSelectedCalendarDate.map((item) => (
-                              <div
-                                key={item.id}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/20 bg-[#080508] px-2.5 py-1.5 text-[11px]"
-                              >
-                                <div className="min-w-0">
-                                  <span className="mr-1.5 rounded bg-rose-950 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-300">
-                                    {item.isClosed
-                                      ? t.closedTag
-                                      : item.postType === 'hire'
-                                      ? t.hireTag
-                                      : t.seekTag}
-                                  </span>
-                                  <span className="font-bold text-white">{item.title}</span>
-                                </div>
-                                <span className="shrink-0 text-[10px] font-bold text-rose-300">
-                                  {item.budget}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/35 bg-[#12080E] px-2.5 py-2">
+                        <span className="text-[11px] font-extrabold text-rose-300">
+                          {t.selectedDateLabel}: {selectedCalendarDate} ({filteredPosts.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCalendarDate('')}
+                          className="rounded-md border border-rose-400/40 bg-black/50 px-2.5 py-1 text-[10px] font-bold text-rose-200 hover:text-white"
+                        >
+                          {t.clearDateFilter}
+                        </button>
                       </div>
                     ) : (
                       <p className="text-[11px] text-neutral-400">{t.calendarHint}</p>
@@ -1693,6 +1667,21 @@ export default function OnCueHomePage() {
               </section>
 
               <section className="space-y-2.5">
+                {selectedCalendarDate && feedViewMode === 'list' && (
+                  <div className="ruby-sheen-card flex items-center justify-between gap-2 rounded-xl border border-rose-400/35 px-3 py-2">
+                    <span className="text-[11px] font-extrabold text-rose-300">
+                      {t.selectedDateLabel}: {selectedCalendarDate} ({filteredPosts.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCalendarDate('')}
+                      className="rounded-md border border-rose-400/40 bg-black/50 px-2.5 py-0.5 text-[10px] font-bold text-rose-200 hover:text-white"
+                    >
+                      {t.clearDateFilter}
+                    </button>
+                  </div>
+                )}
+
                 {filteredPosts.length === 0 ? (
                   <div className="ruby-sheen-card rounded-2xl border border-rose-500/25 p-6 text-center text-xs text-neutral-400">
                     {t.emptyPosts}
