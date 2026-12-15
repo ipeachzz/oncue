@@ -802,6 +802,40 @@ export default function OnCueHomePage() {
           });
         setPosts(mapped);
       }
+
+      const { data: dbBookings } = await supabase
+        .from('bookings')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (mounted && dbBookings) {
+        const mappedBookings: JobBooking[] = dbBookings.map((row: Record<string, unknown>): JobBooking => ({
+          id: String(row.id ?? `booking-${Date.now()}`),
+          postId: String(row.post_id ?? ''),
+          postType: row.post_type === 'seek' ? 'seek' : 'hire',
+          jobTitle: String(row.job_title ?? 'รายการงาน'),
+          category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
+            ? String(row.category)
+            : 'sound_en') as CrewCategoryKey,
+          hirerId: String(row.hirer_id ?? ''),
+          hirerName: String(row.hirer_name ?? 'ผู้จ้างงาน'),
+          crewId: String(row.crew_id ?? ''),
+          crewName: String(row.crew_name ?? 'ทีมงาน'),
+          crewBio: String(row.crew_bio ?? ''),
+          crewRateInfo: String(row.crew_rate_info ?? ''),
+          crewCategory: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.crew_category))
+            ? String(row.crew_category)
+            : 'sound_en') as CrewCategoryKey,
+          crewRatingAvg: Number(row.crew_rating_avg ?? 5),
+          crewCompletedJobs: Number(row.crew_completed_jobs ?? 0),
+          status: (row.status === 'confirmed' || row.status === 'completed' || row.status === 'cancelled'
+            ? row.status
+            : 'pending_hirer') as JobBooking['status'],
+          ratingScore: row.rating_score === null || row.rating_score === undefined ? null : Number(row.rating_score),
+          reviewText: String(row.review_text ?? ''),
+        }));
+        setBookings(mappedBookings);
+      }
     }
     void loadInitialData();
 if (!supabase) return;
@@ -1395,11 +1429,42 @@ return () => {
     };
 
     setBookings((prev) => [booking, ...prev]);
+    if (supabase) {
+      supabase
+        .from('bookings')
+        .insert({
+          id: toValidUuid(booking.id),
+          post_id: toValidUuid(booking.postId),
+          post_type: booking.postType,
+          job_title: booking.jobTitle,
+          category: booking.category,
+          hirer_id: toValidUuid(booking.hirerId),
+          hirer_name: booking.hirerName,
+          crew_id: toValidUuid(booking.crewId),
+          crew_name: booking.crewName,
+          crew_bio: booking.crewBio,
+          crew_rate_info: booking.crewRateInfo,
+          crew_category: booking.crewCategory,
+          crew_rating_avg: booking.crewRatingAvg,
+          crew_completed_jobs: booking.crewCompletedJobs,
+          status: booking.status,
+          rating_score: booking.ratingScore,
+          review_text: booking.reviewText,
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error('Booking insert error:', error.message);
+            showToast(
+              lang === 'th'
+                ? `บันทึกคิวไม่สำเร็จ: ${error.message}`
+                : `Failed to save booking: ${error.message}`
+            );
+          }
+        });
+    }
     showToast(
       lang === 'th'
-        ? post.postType === 'seek'
-          ? '${(typeof post !== "undefined" ? post.postType : p.postType) === "seek" ? "กดจ้างแล้ว" : "กดสมัครงานแล้ว"}! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
-          : 'สมัครงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
+        ? post.postType === 'seek' ? 'กดจ้างแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน' : 'กดสมัครงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
         : 'Submitted! Added to queue for hirer selection.'
     );
     pushNotification(
