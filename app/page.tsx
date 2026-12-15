@@ -1269,14 +1269,28 @@ return () => {
     }
   };
 
-  const handleAdminDeletePost = (postId: string, postTitle: string) => {
+  const handleAdminDeletePost = async (postId: string, postTitle: string) => {
     if (!isAdmin) return;
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-    setBookings((prev) => prev.filter((b) => b.postId !== postId));
+    const normalizedId = toValidUuid(postId);
+    setPosts((prev) => prev.filter((p) => p.id !== postId && p.id !== normalizedId));
+    setBookings((prev) => prev.filter((b) => b.postId !== postId && b.postId !== normalizedId));
     showToast(lang === 'th' ? `ลบโพสต์ "${postTitle}" แล้ว` : `Deleted "${postTitle}"`);
     pushNotification(lang === 'th' ? 'แอดมินลบโพสต์' : 'Post deleted', `"${postTitle}"`);
     if (supabase) {
-      void supabase.from('posts').delete().eq('id', postId);
+      const targetIds = Array.from(new Set([postId, normalizedId].filter(Boolean)));
+      const { error: postDelErr } = await supabase.from('posts').delete().in('id', targetIds);
+      if (postDelErr) {
+        console.error('Admin delete post error:', postDelErr.message);
+        showToast(
+          lang === 'th'
+            ? `ลบโพสต์ในฐานข้อมูลไม่สำเร็จ: ${postDelErr.message}`
+            : `Failed to delete post in DB: ${postDelErr.message}`
+        );
+      }
+      const { error: bookingDelErr } = await supabase.from('bookings').delete().in('post_id', targetIds);
+      if (bookingDelErr) {
+        console.error('Admin delete post bookings error:', bookingDelErr.message);
+      }
     }
   };
 
