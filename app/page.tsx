@@ -23,6 +23,7 @@ interface UserAccount {
   email: string;
   role: UserRole;
   category: CrewCategoryKey;
+  rateInfo: string;
   bio: string;
   isBanned: boolean;
   isVerified: boolean;
@@ -51,6 +52,7 @@ interface JobPost {
 interface JobBooking {
   id: string;
   postId: string;
+  postType: PostType;
   jobTitle: string;
   category: CrewCategoryKey;
   hirerId: string;
@@ -58,8 +60,10 @@ interface JobBooking {
   crewId: string;
   crewName: string;
   crewBio: string;
+  crewRateInfo: string;
   crewCategory: CrewCategoryKey;
   crewRatingAvg: number;
+  crewCompletedJobs: number;
   status: BookingStatus;
   ratingScore: number | null;
   reviewText: string;
@@ -95,9 +99,9 @@ const UI_COPY = {
     registerOrLogin: 'สมัคร / เข้าสู่ระบบ',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'เชื่อมต่อผู้จ้างงานกับทีมงานระบบเสียง แสง และคิวโชว์แบบเรียลไทม์',
-    heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ รับงาน และจัดการคิวได้ทันที',
+    heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ รับงาน/สมัคร และจัดการคิวได้ทันที',
     postHire: '+ ประกาศหาทีมงาน',
-    postSeek: '+ หางาน',
+    postSeek: '+ โพสต์หางาน',
     viewList: 'รายการโพสต์',
     viewCalendar: 'ดูในรูปแบบปฏิทิน',
     calendarHint: 'กดเลือกวันที่ในปฏิทินเพื่อกรองโพสต์ด้านล่างให้เหลือเฉพาะวันนั้น',
@@ -107,17 +111,20 @@ const UI_COPY = {
     allPosts: 'ทั้งหมด',
     hireFilter: 'หาทีมงาน',
     seekFilter: 'หางาน',
-    closedFilter: 'มีคนรับงานแล้ว',
+    closedFilter: 'ยืนยันผู้สมัครแล้ว',
     hireTag: 'หาทีมงาน',
     seekTag: 'หางาน',
-    closedTag: 'มีคนรับงานแล้ว',
+    closedTag: 'ยืนยันผู้สมัครแล้ว',
     acceptJob: 'กดรับงาน',
+    applySeekJob: 'กดสมัครงาน',
     acceptedBadge: 'กดรับงานแล้ว',
+    appliedBadge: 'กดสมัครแล้ว',
     applicantsCount: 'คนกดรับงาน',
+    seekApplicantsCount: 'คนสมัคร',
     goSelectApplicant: 'ไปเลือกผู้สมัคร',
     viewApplicantProfile: 'ดูโปรไฟล์ผู้สมัคร',
-    confirmApplicant: 'คอนเฟิร์มงาน',
-    cancelApplicant: 'ยกเลิกทีมงาน',
+    confirmApplicant: 'ยืนยันผู้สมัคร',
+    cancelApplicant: 'ยกเลิกรายชื่อ',
     deletePost: 'ลบโพสต์',
     emptyPosts: 'ไม่มีรายการในตัวกรองนี้',
     navHome: 'หน้าหลัก',
@@ -137,24 +144,34 @@ const UI_COPY = {
     locationPlaceholder: 'สถานที่ / จังหวัด',
     detailsPlaceholder: 'รายละเอียดเพิ่มเติม',
     submitPost: 'ยืนยันลงโพสต์',
-    jobsTitle: 'สถานะคิวงานและการปิดจ็อบ',
-    jobsSubtitle: 'ผู้จ้างเลือกผู้สมัครและคอนเฟิร์ม → ทีมงานกดจบงาน → ผู้จ้างคอนเฟิร์มจบงาน + ดาว + รีวิว',
+    jobsTitle: 'สถานะคิวงานและการเลือกผู้สมัคร',
+    jobsSubtitle: 'ผู้สมัครเข้ามา → ผู้จ้างดูโปรไฟล์และกดยืนยันผู้สมัคร → จบงาน + ดาว + รีวิว',
     emptyJobs: 'ยังไม่มีรายการคิวงาน',
-    statusPendingHirer: 'รอผู้จ้างเลือก / คอนเฟิร์ม',
-    statusConfirmed: 'คอนเฟิร์มแล้ว • รอทีมงานจบงาน',
-    statusPendingCompletion: 'ทีมงานจบงานแล้ว • รอผู้จ้างคอนเฟิร์มจบงาน',
+    statusPendingHirer: 'รอผู้จ้างเลือกและยืนยันผู้สมัคร',
+    statusConfirmed: 'ยืนยันผู้สมัครแล้ว • รอจบงาน',
+    statusPendingCompletion: 'จบงานแล้ว • รอผู้จ้างยืนยันจบงาน',
     statusCompleted: 'ปิดจ็อบสมบูรณ์',
-    crewFinishJob: 'กดจบงาน (ทีมงาน)',
-    hirerConfirmFinish: 'คอนเฟิร์มจบงาน + ให้ดาว/รีวิว',
+    crewFinishJob: 'กดจบงาน',
+    hirerConfirmFinish: 'ยืนยันจบงาน + ให้ดาว/รีวิว',
     ratingGiven: 'คะแนนจากผู้จ้าง',
     reviewLabel: 'รีวิวจากผู้จ้าง',
     noReview: '(ไม่ได้พิมพ์รีวิว)',
-    accountTitle: 'แอ็กเคานต์ส่วนตัว',
-    accountGuestDesc: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อดูโปรไฟล์ เรทดาวเฉลี่ย และแจ้งเตือนทั้งหมด',
+    accountTitle: 'แอ็กเคานต์และโปรไฟล์ส่วนตัว',
+    accountGuestDesc: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ เรทดาวเฉลี่ย และแจ้งเตือนทั้งหมด',
     logout: 'ออก',
     avgRating: 'เรทดาวเฉลี่ย',
     completedCount: 'จบงานแล้ว',
     timesUnit: 'ครั้ง',
+    profileSectionTitle: 'โปรไฟล์ของฉัน (ให้ผู้จ้างงานเห็น)',
+    roleModeLabel: 'โหมดการใช้งานปัจจุบัน',
+    roleCrewLabel: 'ผู้สมัคร / ทีมงาน (Crew)',
+    roleHirerLabel: 'ผู้จ้างงาน (Hirer)',
+    profileNameLabel: 'ชื่อบนระบบ *',
+    profileCategoryLabel: 'หมวดหมู่หลัก',
+    profileRateLabel: 'เรตค่าตัว / ประสบการณ์',
+    profileBioLabel: 'รายละเอียดโปรไฟล์ / ผลงาน (Bio)',
+    saveProfileBtn: 'บันทึกโปรไฟล์',
+    ratePrefix: 'เรต/ประสบการณ์',
     notificationsTitle: 'แจ้งเตือนทั้งหมด',
     markAllRead: 'อ่านแล้วทั้งหมด',
     adminPanelTitle: 'แผงควบคุมแอดมิน',
@@ -192,9 +209,9 @@ const UI_COPY = {
     registerOrLogin: 'Sign Up / Login',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'Connect show hirers with sound, lighting, and cue crews in real time.',
-    heroGuestNote: 'Sign up or log in to post jobs, accept gigs, and manage bookings.',
+    heroGuestNote: 'Sign up or log in to post jobs, apply to seek posts, and manage bookings.',
     postHire: '+ Post Hiring',
-    postSeek: '+ Looking for Work',
+    postSeek: '+ Post Looking for Work',
     viewList: 'Feed List',
     viewCalendar: 'Calendar Grid',
     calendarHint: 'Tap a date on the calendar to filter posts below to that day only',
@@ -204,17 +221,20 @@ const UI_COPY = {
     allPosts: 'All',
     hireFilter: 'Hiring',
     seekFilter: 'Looking for Work',
-    closedFilter: 'Crew Assigned',
+    closedFilter: 'Applicant Confirmed',
     hireTag: 'Hiring',
     seekTag: 'Looking for Work',
-    closedTag: 'Crew Assigned',
+    closedTag: 'Applicant Confirmed',
     acceptJob: 'Accept Job',
+    applySeekJob: 'Apply Now',
     acceptedBadge: 'Accepted',
+    appliedBadge: 'Applied',
     applicantsCount: 'applied',
-    goSelectApplicant: 'Select Crew',
+    seekApplicantsCount: 'applicants',
+    goSelectApplicant: 'Select Applicant',
     viewApplicantProfile: 'View Profile',
-    confirmApplicant: 'Confirm',
-    cancelApplicant: 'Cancel Crew',
+    confirmApplicant: 'Confirm User',
+    cancelApplicant: 'Remove',
     deletePost: 'Delete',
     emptyPosts: 'No posts match this filter.',
     navHome: 'Home',
@@ -234,24 +254,34 @@ const UI_COPY = {
     locationPlaceholder: 'Location / Province',
     detailsPlaceholder: 'Additional details',
     submitPost: 'Publish Post',
-    jobsTitle: 'Booking & Job Completion Flow',
-    jobsSubtitle: 'Hirer selects & confirms → Crew marks finished → Hirer confirms + star & review',
+    jobsTitle: 'Queue & Applicant Selection',
+    jobsSubtitle: 'Applicants apply → Hirer views profile & confirms user → Complete + star & review',
     emptyJobs: 'No bookings yet.',
-    statusPendingHirer: 'Waiting for Hirer Selection',
-    statusConfirmed: 'Confirmed • Waiting Crew Finish',
-    statusPendingCompletion: 'Crew Finished • Waiting Hirer Confirm',
+    statusPendingHirer: 'Waiting for Hirer to Confirm User',
+    statusConfirmed: 'User Confirmed • Waiting Completion',
+    statusPendingCompletion: 'Finished • Waiting Hirer Confirm',
     statusCompleted: 'Completed',
-    crewFinishJob: 'Finish Job (Crew)',
+    crewFinishJob: 'Mark Finished',
     hirerConfirmFinish: 'Confirm Finish + Rate/Review',
     ratingGiven: 'Hirer Rating',
     reviewLabel: 'Hirer Review',
     noReview: '(No review written)',
-    accountTitle: 'Personal Account',
-    accountGuestDesc: 'Sign up or log in to view your profile, average rating, and notifications.',
+    accountTitle: 'Account & Profile',
+    accountGuestDesc: 'Sign up or log in to view and edit your profile, average rating, and notifications.',
     logout: 'Logout',
     avgRating: 'Average Rating',
     completedCount: 'Completed',
     timesUnit: 'jobs',
+    profileSectionTitle: 'My Profile (Visible to Hirers)',
+    roleModeLabel: 'Current Mode',
+    roleCrewLabel: 'Applicant / Crew',
+    roleHirerLabel: 'Hirer',
+    profileNameLabel: 'Display Name *',
+    profileCategoryLabel: 'Main Category',
+    profileRateLabel: 'Rate / Experience',
+    profileBioLabel: 'Profile Bio & Experience',
+    saveProfileBtn: 'Save Profile',
+    ratePrefix: 'Rate/Exp',
     notificationsTitle: 'All Notifications',
     markAllRead: 'Mark all read',
     adminPanelTitle: 'Admin Console',
@@ -295,6 +325,7 @@ const INITIAL_USERS: UserAccount[] = [
     email: 'studio@oncue.app',
     role: 'hirer',
     category: 'sound_en',
+    rateInfo: 'ผู้จ้างงานโปรดักชันคอนเสิร์ต & อีเวนต์',
     bio: 'ผู้จ้างงานระบบเสียงและโปรดักชันคอนเสิร์ต',
     isBanned: false,
     isVerified: true,
@@ -309,6 +340,7 @@ const INITIAL_USERS: UserAccount[] = [
     email: 'peach@oncue.app',
     role: 'crew',
     category: 'sound_cue',
+    rateInfo: '3,500 - 5,000 บาท/คิว • ประสบการณ์ 5 ปี',
     bio: 'ทีมงาน Sound Cue ปล่อยคิวเพลงและซาวด์หน้างาน ประสบการณ์ 5 ปี',
     isBanned: false,
     isVerified: true,
@@ -323,6 +355,7 @@ const INITIAL_USERS: UserAccount[] = [
     email: 'lightlab@oncue.app',
     role: 'hirer',
     category: 'lighting',
+    rateInfo: 'ผู้จ้างงาน Lighting & Stage Show',
     bio: 'ผู้จ้างงาน Lighting Operator และทีมไฟโชว์',
     isBanned: false,
     isVerified: false,
@@ -426,7 +459,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-1',
     title: 'OnCue Notifications',
-    detail: 'การแจ้งเตือนคำขอรับงาน การคอนเฟิร์ม การจบงาน และรีวิว จะแสดงรวมที่นี่',
+    detail: 'การแจ้งเตือนการสมัครงาน การยืนยันผู้สมัคร การจบงาน และรีวิว จะแสดงรวมที่นี่',
     createdAt: 'Today',
     isRead: false,
   },
@@ -472,6 +505,11 @@ export default function OnCueHomePage() {
   const [usersList, setUsersList] = useState<UserAccount[]>(INITIAL_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
+  const [profileName, setProfileName] = useState('');
+  const [profileCategory, setProfileCategory] = useState<CrewCategoryKey>('sound_en');
+  const [profileRateInfo, setProfileRateInfo] = useState('');
+  const [profileBio, setProfileBio] = useState('');
+
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
   const [authUsername, setAuthUsername] = useState('');
@@ -510,6 +548,15 @@ export default function OnCueHomePage() {
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
 
   const isAdmin = currentUser?.role === 'admin';
+  const isHirer = currentUser?.role === 'hirer' || isAdmin;
+
+  useEffect(() => {
+    if (!currentUser) return;
+    setProfileName(currentUser.name);
+    setProfileCategory(currentUser.category);
+    setProfileRateInfo(currentUser.rateInfo);
+    setProfileBio(currentUser.bio);
+  }, [currentUser]);
 
   const purgeExpiredPosts = useCallback(() => {
     const now = Date.now();
@@ -631,7 +678,7 @@ export default function OnCueHomePage() {
             if (!emailStr) return;
             const existing = byEmail.get(emailStr);
             const resolvedRole: UserRole =
-              row.role === 'crew' ? 'crew' : row.role === 'admin' ? 'admin' : 'hirer';
+              row.role === 'hirer' ? 'hirer' : row.role === 'admin' ? 'admin' : 'crew';
             byEmail.set(emailStr, {
               id: String(row.id ?? existing?.id ?? `user-${emailStr}`),
               name: String(row.full_name ?? existing?.name ?? emailStr.split('@')[0]),
@@ -642,6 +689,7 @@ export default function OnCueHomePage() {
               category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
                 ? String(row.category)
                 : existing?.category ?? 'sound_en') as CrewCategoryKey,
+              rateInfo: String(row.rate_info ?? existing?.rateInfo ?? 'ตกลงหน้างาน'),
               bio: String(row.bio ?? existing?.bio ?? 'OnCue Member'),
               isBanned: existing?.isBanned ?? false,
               isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
@@ -781,6 +829,7 @@ export default function OnCueHomePage() {
         email: account.email,
         role: account.role,
         category: account.category,
+        rate_info: account.rateInfo,
         bio: account.bio,
         is_verified: account.isVerified,
       });
@@ -858,6 +907,7 @@ export default function OnCueHomePage() {
         email: cleanEmail,
         role: 'crew',
         category: 'sound_en',
+        rateInfo: 'ตกลงหน้างาน',
         bio: 'OnCue Member',
         isBanned: false,
         isVerified: false,
@@ -913,6 +963,7 @@ export default function OnCueHomePage() {
         email: 'admin01@oncue.app',
         role: 'admin',
         category: 'sound_en',
+        rateInfo: 'Admin',
         bio: 'Administrator',
         isBanned: false,
         isVerified: true,
@@ -940,6 +991,77 @@ export default function OnCueHomePage() {
     setCurrentUser(null);
     setActiveTab('feed');
     showToast(lang === 'th' ? 'ออกจากระบบแล้ว' : 'Logged out');
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const cleanName = profileName.trim();
+    if (!cleanName) {
+      showToast(lang === 'th' ? 'กรุณากรอกชื่อบนระบบ' : 'Please enter display name.');
+      return;
+    }
+
+    const nextRate = profileRateInfo.trim() || (lang === 'th' ? 'ตกลงหน้างาน' : 'Negotiable');
+    const nextBio = profileBio.trim() || 'OnCue Member';
+
+    const updatedUser: UserAccount = {
+      ...currentUser,
+      name: cleanName,
+      category: profileCategory,
+      rateInfo: nextRate,
+      bio: nextBio,
+    };
+
+    setCurrentUser(updatedUser);
+    setUsersList((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.crewId === updatedUser.id
+          ? {
+              ...b,
+              crewName: updatedUser.name,
+              crewCategory: updatedUser.category,
+              crewRateInfo: updatedUser.rateInfo,
+              crewBio: updatedUser.bio,
+            }
+          : b
+      )
+    );
+
+    if (supabase) {
+      void supabase.from('profiles').upsert({
+        id: updatedUser.id,
+        full_name: updatedUser.name,
+        username: updatedUser.username,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        category: updatedUser.category,
+        rate_info: updatedUser.rateInfo,
+        bio: updatedUser.bio,
+        is_verified: updatedUser.isVerified,
+      });
+    }
+
+    showToast(lang === 'th' ? 'บันทึกโปรไฟล์เรียบร้อยแล้ว' : 'Profile saved');
+  };
+
+  const handleSwitchRoleMode = (nextRole: 'crew' | 'hirer') => {
+    if (!currentUser || currentUser.role === 'admin') return;
+    const updatedUser: UserAccount = { ...currentUser, role: nextRole };
+    setCurrentUser(updatedUser);
+    setUsersList((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+    showToast(
+      lang === 'th'
+        ? nextRole === 'hirer'
+          ? 'สลับเป็นโหมด "ผู้จ้างงาน"'
+          : 'สลับเป็นโหมด "ผู้สมัคร / ทีมงาน"'
+        : nextRole === 'hirer'
+        ? 'Switched to Hirer mode'
+        : 'Switched to Applicant / Crew mode'
+    );
   };
 
   const handleOpenPostTab = (presetType?: PostType) => {
@@ -1119,12 +1241,13 @@ export default function OnCueHomePage() {
     );
   };
 
-  const handleAcceptJob = (post: JobPost) => {
-    if (!requireAuth(t.acceptJob)) return;
+  const handleAcceptOrApplyJob = (post: JobPost) => {
+    const actionLabel = post.postType === 'seek' ? t.applySeekJob : t.acceptJob;
+    if (!requireAuth(actionLabel)) return;
     if (!currentUser) return;
 
     if (post.isClosed) {
-      showToast(lang === 'th' ? 'งานนี้มีคนรับงานแล้ว' : 'Crew has already been assigned.');
+      showToast(lang === 'th' ? 'โพสต์นี้ยืนยันผู้สมัครแล้ว' : 'Applicant has already been confirmed.');
       return;
     }
 
@@ -1134,8 +1257,8 @@ export default function OnCueHomePage() {
     if (alreadyApplied) {
       showToast(
         lang === 'th'
-          ? 'คุณกดรับงานนี้ไปแล้ว รอผู้จ้างเลือกและคอนเฟิร์ม'
-          : 'Already applied. Waiting for hirer selection.'
+          ? 'คุณกดสมัครรายการนี้ไปแล้ว รอผู้จ้างเลือกและยืนยัน'
+          : 'Already applied. Waiting for hirer confirmation.'
       );
       return;
     }
@@ -1143,6 +1266,7 @@ export default function OnCueHomePage() {
     const booking: JobBooking = {
       id: `booking-${Date.now()}`,
       postId: post.id,
+      postType: post.postType,
       jobTitle: post.title,
       category: post.category,
       hirerId: post.authorId,
@@ -1150,8 +1274,10 @@ export default function OnCueHomePage() {
       crewId: currentUser.id,
       crewName: currentUser.name,
       crewBio: currentUser.bio,
+      crewRateInfo: currentUser.rateInfo,
       crewCategory: currentUser.category,
       crewRatingAvg: currentUser.ratingAvg,
+      crewCompletedJobs: currentUser.completedJobs,
       status: 'pending_hirer',
       ratingScore: null,
       reviewText: '',
@@ -1160,12 +1286,18 @@ export default function OnCueHomePage() {
     setBookings((prev) => [booking, ...prev]);
     showToast(
       lang === 'th'
-        ? 'กดรับงานแล้ว! รอผู้จ้างงานไปเลือกและคอนเฟิร์ม'
-        : 'Job accepted! Waiting for hirer to select & confirm.'
+        ? post.postType === 'seek'
+          ? 'กดสมัครแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
+          : 'กดรับงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
+        : 'Submitted! Added to queue for hirer selection.'
     );
     pushNotification(
-      lang === 'th' ? 'มีทีมงานกดรับงาน • รอผู้จ้างเลือก' : 'Crew applied • Waiting for hirer',
-      `มีผู้สมัครใหม่สำหรับงาน "${post.title}"`
+      lang === 'th'
+        ? post.postType === 'seek'
+          ? 'มีคนสมัครงานหางาน • ขึ้นในคิวแล้ว'
+          : 'มีคนกดรับงาน • ขึ้นในคิวแล้ว'
+        : 'New applicant in queue',
+      `มีผู้สมัครใหม่สำหรับ "${post.title}"`
     );
   };
 
@@ -1176,6 +1308,10 @@ export default function OnCueHomePage() {
 
   const handleHirerConfirmApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.confirmApplicant)) return;
+    if (!isHirer) {
+      showToast(lang === 'th' ? 'เฉพาะผู้จ้างงานเท่านั้นที่กดยืนยันได้' : 'Only hirers can confirm.');
+      return;
+    }
 
     setBookings((prev) =>
       prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' } : b))
@@ -1186,35 +1322,39 @@ export default function OnCueHomePage() {
 
     showToast(
       lang === 'th'
-        ? `คอนเฟิร์ม ${booking.crewName} แล้ว และเปลี่ยนสถานะเป็น "มีคนรับงานแล้ว"`
-        : `Confirmed ${booking.crewName} & marked as Crew Assigned.`
+        ? `ยืนยันผู้สมัคร "${booking.crewName}" แล้ว`
+        : `Confirmed applicant "${booking.crewName}".`
     );
     pushNotification(
-      lang === 'th' ? 'คอนเฟิร์มงานแล้ว • มีคนรับงานแล้ว' : 'Confirmed • Crew Assigned',
-      `คอนเฟิร์ม ${booking.crewName} สำหรับงาน "${booking.jobTitle}"`
+      lang === 'th' ? 'ยืนยันผู้สมัครแล้ว' : 'Applicant Confirmed',
+      `ยืนยัน "${booking.crewName}" สำหรับ "${booking.jobTitle}"`
     );
   };
 
   const handleHirerCancelApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.cancelApplicant)) return;
+    if (!isHirer) {
+      showToast(lang === 'th' ? 'เฉพาะผู้จ้างงานเท่านั้นที่จัดการได้' : 'Only hirers can manage.');
+      return;
+    }
 
     setBookings((prev) => prev.filter((b) => b.id !== booking.id));
 
-    const hasRemainingActive = bookings.some(
+    const hasRemainingConfirmed = bookings.some(
       (b) => b.id !== booking.id && b.postId === booking.postId && b.status === 'confirmed'
     );
-    if (!hasRemainingActive) {
+    if (!hasRemainingConfirmed) {
       setPosts((prev) =>
         prev.map((p) => (p.id === booking.postId ? { ...p, isClosed: false } : p))
       );
     }
 
     showToast(
-      lang === 'th' ? `ยกเลิก ${booking.crewName} ออกจากงานนี้แล้ว` : `Cancelled ${booking.crewName}`
+      lang === 'th' ? `นำ "${booking.crewName}" ออกจากรายการแล้ว` : `Removed "${booking.crewName}"`
     );
     pushNotification(
-      lang === 'th' ? 'ยกเลิกรายชื่อทีมงาน' : 'Crew cancelled',
-      `ยกเลิก ${booking.crewName} จากงาน "${booking.jobTitle}"`
+      lang === 'th' ? 'นำผู้สมัครออก' : 'Applicant removed',
+      `นำ "${booking.crewName}" ออกจาก "${booking.jobTitle}"`
     );
   };
 
@@ -1234,14 +1374,14 @@ export default function OnCueHomePage() {
 
     showToast(
       lang === 'th'
-        ? 'ทีมงานกดจบงานแล้ว! รอผู้จ้างกดคอนเฟิร์มการจบงานพร้อมให้ดาว/รีวิว'
-        : 'Marked finished by crew! Waiting for hirer confirmation + rating.'
+        ? 'กดจบงานแล้ว! รอผู้จ้างยืนยันจบงานพร้อมให้ดาว/รีวิว'
+        : 'Marked finished! Waiting for hirer confirmation + rating.'
     );
     pushNotification(
       lang === 'th'
-        ? 'ทีมงานกดจบงาน • รอผู้จ้างคอนเฟิร์มจบงาน'
-        : 'Crew finished • Awaiting hirer confirm',
-      `งาน "${finishedTitle}" รอผู้จ้างคอนเฟิร์มจบงานและให้คะแนน/รีวิว`
+        ? 'กดจบงาน • รอผู้จ้างยืนยันจบงาน'
+        : 'Finished • Awaiting hirer confirm',
+      `"${finishedTitle}" รอผู้จ้างยืนยันจบงานและให้คะแนน/รีวิว`
     );
   };
 
@@ -1301,12 +1441,12 @@ export default function OnCueHomePage() {
 
     showToast(
       lang === 'th'
-        ? `คอนเฟิร์มจบงานและให้ ★ ${payload.rating.toFixed(1)} แล้ว (โพสต์จะถูกลบอัตโนมัติหลังจบงาน 1 เดือน)`
+        ? `ยืนยันจบงานและให้ ★ ${payload.rating.toFixed(1)} แล้ว (โพสต์จะถูกลบอัตโนมัติหลังจบงาน 1 เดือน)`
         : `Confirmed completion & rated ★ ${payload.rating.toFixed(1)} (Post auto-deletes 1 month after completion)`
     );
     pushNotification(
       lang === 'th'
-        ? `คอนเฟิร์มจบงานแล้ว • ★ ${payload.rating.toFixed(1)}`
+        ? `ยืนยันจบงานแล้ว • ★ ${payload.rating.toFixed(1)}`
         : `Job completed • ★ ${payload.rating.toFixed(1)}`,
       `"${target.jobTitle}"${payload.review ? ` • "${payload.review}"` : ''}`
     );
@@ -1688,6 +1828,16 @@ export default function OnCueHomePage() {
                     const myApplied = currentUser
                       ? postApplicants.some((b) => b.crewId === currentUser.id)
                       : false;
+                    const countUnit =
+                      post.postType === 'seek' ? t.seekApplicantsCount : t.applicantsCount;
+                    const actionBtnLabel =
+                      post.postType === 'seek'
+                        ? myApplied
+                          ? t.appliedBadge
+                          : t.applySeekJob
+                        : myApplied
+                        ? t.acceptedBadge
+                        : t.acceptJob;
 
                     return (
                       <article
@@ -1726,9 +1876,9 @@ export default function OnCueHomePage() {
                         {postApplicants.length > 0 && (
                           <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/25 bg-[#080508] px-3 py-2">
                             <span className="text-[11px] font-extrabold text-rose-300">
-                              {postApplicants.length} {t.applicantsCount}
+                              {postApplicants.length} {countUnit}
                             </span>
-                            {currentUser?.role === 'hirer' && (
+                            {isHirer && (
                               <button
                                 type="button"
                                 onClick={handleGoSelectApplicant}
@@ -1764,12 +1914,12 @@ export default function OnCueHomePage() {
                             {!post.isClosed && (
                               <button
                                 type="button"
-                                onClick={() => handleAcceptJob(post)}
+                                onClick={() => handleAcceptOrApplyJob(post)}
                                 className={`rounded-xl px-3.5 py-2 text-xs font-extrabold text-white ${
                                   myApplied ? 'bg-rose-950/80 border border-rose-400/50' : 'ruby-neon-btn'
                                 }`}
                               >
-                                {myApplied ? t.acceptedBadge : t.acceptJob}
+                                {actionBtnLabel}
                               </button>
                             )}
                           </div>
@@ -1944,9 +2094,14 @@ export default function OnCueHomePage() {
                     className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/30 p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-rose-950/70 px-2 py-0.5 text-[10px] font-bold text-rose-300">
-                        {getCategoryLabel(booking.category)}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-md bg-rose-950/70 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                          {getCategoryLabel(booking.category)}
+                        </span>
+                        <span className="rounded-md border border-rose-500/25 bg-[#0A0609] px-1.5 py-0.5 text-[10px] text-neutral-300">
+                          {booking.postType === 'seek' ? t.seekTag : t.hireTag}
+                        </span>
+                      </div>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
                           booking.status === 'completed'
@@ -1966,28 +2121,31 @@ export default function OnCueHomePage() {
                     </div>
 
                     <h3 className="text-sm font-extrabold text-white">{booking.jobTitle}</h3>
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-neutral-400">
-                      <p className="flex flex-wrap items-center gap-1.5">
-                        <VerifiedName
-                          userId={booking.hirerId}
-                          name={booking.hirerName}
-                          className="text-rose-100"
-                        />
-                        <span>•</span>
-                        <VerifiedName
-                          userId={booking.crewId}
-                          name={booking.crewName}
-                          className="text-rose-100"
-                        />
-                        <span className="text-rose-300">★ {booking.crewRatingAvg.toFixed(1)}</span>
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setInspectingBooking(booking)}
-                        className="rounded-md border border-rose-400/40 bg-black/50 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-950"
-                      >
-                        {t.viewApplicantProfile}
-                      </button>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/20 bg-[#080508] px-2.5 py-2 text-[11px]">
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-rose-100">
+                          <VerifiedName userId={booking.crewId} name={booking.crewName} />
+                          <span className="ml-1.5 text-rose-300">
+                            ★ {booking.crewRatingAvg.toFixed(1)}
+                          </span>
+                        </p>
+                        {isHirer && (
+                          <p className="text-[10px] text-neutral-400">
+                            {t.ratePrefix}: {booking.crewRateInfo || '-'}
+                          </p>
+                        )}
+                      </div>
+
+                      {isHirer && (
+                        <button
+                          type="button"
+                          onClick={() => setInspectingBooking(booking)}
+                          className="rounded-md border border-rose-400/40 bg-black/50 px-2.5 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-950"
+                        >
+                          {t.viewApplicantProfile}
+                        </button>
+                      )}
                     </div>
 
                     {booking.status === 'completed' && booking.ratingScore !== null && (
@@ -2002,7 +2160,7 @@ export default function OnCueHomePage() {
                     )}
 
                     <div className="flex flex-wrap justify-end gap-2 pt-1">
-                      {booking.status === 'pending_hirer' && currentUser?.role === 'hirer' && (
+                      {booking.status === 'pending_hirer' && isHirer && (
                         <>
                           <button
                             type="button"
@@ -2031,7 +2189,7 @@ export default function OnCueHomePage() {
                         </button>
                       )}
 
-                      {booking.status === 'pending_hirer_completion' && currentUser?.role === 'hirer' && (
+                      {booking.status === 'pending_hirer_completion' && isHirer && (
                         <button
                           type="button"
                           onClick={() => setCompletingBooking(booking)}
@@ -2072,7 +2230,8 @@ export default function OnCueHomePage() {
                         <h2 className="mt-1.5 text-base font-extrabold text-white">
                           <VerifiedName userId={currentUser.id} name={currentUser.name} />
                         </h2>
-                        <p className="text-[11px] text-neutral-400">{currentUser.bio}</p>
+                        <p className="text-[11px] text-rose-200/90">{currentUser.rateInfo}</p>
+                        <p className="mt-0.5 text-[11px] text-neutral-400">{currentUser.bio}</p>
                       </div>
 
                       <button
@@ -2083,6 +2242,36 @@ export default function OnCueHomePage() {
                         {t.logout}
                       </button>
                     </div>
+
+                    {currentUser.role !== 'admin' && (
+                      <div className="mt-3 border-t border-rose-500/20 pt-3">
+                        <p className="mb-1.5 text-[10px] font-bold text-rose-200">{t.roleModeLabel}</p>
+                        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-rose-500/25 bg-[#080508] p-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSwitchRoleMode('crew')}
+                            className={`rounded-lg py-1.5 text-[11px] font-extrabold ${
+                              currentUser.role === 'crew'
+                                ? 'ruby-neon-btn text-white'
+                                : 'text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            {t.roleCrewLabel}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSwitchRoleMode('hirer')}
+                            className={`rounded-lg py-1.5 text-[11px] font-extrabold ${
+                              currentUser.role === 'hirer'
+                                ? 'ruby-neon-btn text-white'
+                                : 'text-neutral-400 hover:text-white'
+                            }`}
+                          >
+                            {t.roleHirerLabel}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="mt-3 grid grid-cols-2 gap-2 border-t border-rose-500/20 pt-3">
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5">
@@ -2099,6 +2288,79 @@ export default function OnCueHomePage() {
                       </div>
                     </div>
                   </div>
+
+                  <form
+                    onSubmit={handleSaveProfile}
+                    className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/35 p-4"
+                  >
+                    <h3 className="text-sm font-extrabold text-rose-400">{t.profileSectionTitle}</h3>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-rose-100">
+                        {t.profileNameLabel}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={profileName}
+                        onChange={(e) => setProfileName(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-bold text-rose-100">
+                        {t.profileCategoryLabel}
+                      </label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(['sound_en', 'lighting', 'sound_cue', 'av_cue'] as const).map((catKey) => (
+                          <button
+                            key={catKey}
+                            type="button"
+                            onClick={() => setProfileCategory(catKey)}
+                            className={`rounded-xl border py-1.5 text-xs font-bold ${
+                              profileCategory === catKey
+                                ? 'ruby-neon-btn border-rose-300 text-white'
+                                : 'border-rose-500/25 bg-[#0A0609] text-neutral-300'
+                            }`}
+                          >
+                            {getCategoryLabel(catKey)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-rose-100">
+                        {t.profileRateLabel}
+                      </label>
+                      <input
+                        type="text"
+                        value={profileRateInfo}
+                        onChange={(e) => setProfileRateInfo(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-rose-100">
+                        {t.profileBioLabel}
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={profileBio}
+                        onChange={(e) => setProfileBio(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] p-3 text-xs text-white focus:border-rose-400 focus:outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="ruby-neon-btn w-full rounded-xl py-2 text-xs font-extrabold text-white"
+                    >
+                      {t.saveProfileBtn}
+                    </button>
+                  </form>
 
                   <div className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/35 p-4">
                     <div className="flex items-center justify-between">
@@ -2460,7 +2722,7 @@ export default function OnCueHomePage() {
         )}
       </div>
 
-      {inspectingBooking && (
+      {inspectingBooking && isHirer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <div className="ruby-sheen-card w-full max-w-[380px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white">
             <div className="flex items-start justify-between gap-2">
@@ -2472,8 +2734,14 @@ export default function OnCueHomePage() {
                   <VerifiedName userId={inspectingBooking.crewId} name={inspectingBooking.crewName} />
                 </h3>
                 <p className="text-xs font-bold text-rose-400">
-                  ★ {inspectingBooking.crewRatingAvg.toFixed(1)} / 5.0
+                  ★ {inspectingBooking.crewRatingAvg.toFixed(1)} / 5.0 •{' '}
+                  {inspectingBooking.crewCompletedJobs} {t.timesUnit}
                 </p>
+                {inspectingBooking.crewRateInfo && (
+                  <p className="mt-0.5 text-[11px] text-rose-200">
+                    {t.ratePrefix}: {inspectingBooking.crewRateInfo}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -2484,11 +2752,11 @@ export default function OnCueHomePage() {
               </button>
             </div>
 
-            <p className="rounded-xl border border-rose-500/20 bg-[#0A0609] p-3 text-xs text-neutral-200">
+            <p className="rounded-xl border border-rose-500/20 bg-[#0A0609] p-3 text-xs leading-relaxed text-neutral-200">
               {inspectingBooking.crewBio}
             </p>
 
-            {currentUser?.role === 'hirer' && inspectingBooking.status === 'pending_hirer' && (
+            {inspectingBooking.status === 'pending_hirer' && (
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
