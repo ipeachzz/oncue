@@ -514,6 +514,30 @@ export default function OnCueHomePage() {
   const [usersList, setUsersList] = useState<UserAccount[]>(INITIAL_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("oncue_current_user");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.id) {
+          setCurrentUser(parsed);
+        }
+      }
+    } catch {}
+  }, []);
+
+
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        window.localStorage.setItem("oncue_current_user", JSON.stringify(currentUser));
+      } else {
+        window.localStorage.removeItem("oncue_current_user");
+      }
+    } catch {}
+  }, [currentUser]);
+
+
   const [profileName, setProfileName] = useState('');
   const [profileCategory, setProfileCategory] = useState<CrewCategoryKey>('sound_en');
   const [profileRateInfo, setProfileRateInfo] = useState('');
