@@ -489,6 +489,15 @@ function toISODate(year: number, monthZeroBased: number, day: number): string {
   return `${year}-${m}-${d}`;
 }
 
+const toValidUuid = (raw: string): string => {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (uuidRegex.test(raw)) return raw;
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "10000000-1000-4000-8000-100000000000";
+};
+
 export default function OnCueHomePage() {
   const [lang, setLang] = useState<Lang>('th');
   const t = UI_COPY[lang];
@@ -825,7 +834,7 @@ export default function OnCueHomePage() {
       supabase
         .from('profiles')
         .upsert({
-          id: account.id,
+          id: toValidUuid(String(account.id ?? "")),
           full_name: account.name ?? '',
           username: account.username ?? '',
           email: account.email ?? '',
@@ -1047,7 +1056,7 @@ export default function OnCueHomePage() {
       supabase
         .from('profiles')
         .upsert({
-          id: updatedUser.id,
+          id: toValidUuid(String(updatedUser.id ?? "")),
           full_name: updatedUser.name ?? '',
           username: updatedUser.username ?? '',
           email: updatedUser.email ?? '',
