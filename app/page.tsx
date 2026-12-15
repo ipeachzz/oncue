@@ -99,7 +99,7 @@ const UI_COPY = {
     registerOrLogin: 'สมัคร / เข้าสู่ระบบ',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'เชื่อมต่อผู้จ้างงานกับทีมงานระบบเสียง แสง และคิวโชว์แบบเรียลไทม์',
-    heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ รับงาน/สมัคร และจัดการคิวได้ทันที',
+    heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ จ้างงาน/สมัคร และจัดการคิวได้ทันที',
     postHire: '+ ประกาศหาทีมงาน',
     postSeek: '+ โพสต์หางาน',
     viewList: 'รายการโพสต์',
@@ -116,9 +116,9 @@ const UI_COPY = {
     seekTag: 'หางาน',
     closedTag: 'ยืนยันผู้สมัครแล้ว',
     acceptJob: 'สมัครงาน',
-    applySeekJob: 'รับงาน',
-    acceptedBadge: 'สมัครงานแล้ว',
-    appliedBadge: 'กดสมัครแล้ว',
+    applySeekJob: 'จ้างงาน',
+    acceptedBadge: 'กดสมัครงานแล้ว',
+    appliedBadge: 'กดจ้างแล้ว',
     applicantsCount: 'คนสมัครงาน',
     seekApplicantsCount: 'คนสมัคร',
     goSelectApplicant: 'ไปเลือกผู้สมัคร',
@@ -403,7 +403,7 @@ const INITIAL_POSTS: JobPost[] = [
     authorRole: 'crew',
     postType: 'seek',
     category: 'sound_cue',
-    title: 'รับงาน Sound Cue ปล่อยคิวเพลง/ซาวด์เอฟเฟกต์',
+    title: 'จ้างงาน Sound Cue ปล่อยคิวเพลง/ซาวด์เอฟเฟกต์',
     startDate: '2026-12-25',
     endDate: '2026-12-27',
     location: 'กทม. - ปริมณฑล',
@@ -496,6 +496,23 @@ const toValidUuid = (raw: string): string => {
     return crypto.randomUUID();
   }
   return "10000000-1000-4000-8000-100000000000";
+};
+
+
+const hasUserActedOnPost = (
+  bookingsList: Array<{ postId?: string; post_id?: string; crewId?: string; crew_id?: string; hirerId?: string; hirer_id?: string; applicantId?: string }>,
+  postId: string,
+  userId?: string | null
+): boolean => {
+  if (!userId) return false;
+  return bookingsList.some((b) => {
+    const bPostId = String(b.postId ?? b.post_id ?? "");
+    if (bPostId !== String(postId)) return false;
+    const actorIds = [b.crewId, b.crew_id, b.hirerId, b.hirer_id, b.applicantId]
+      .filter(Boolean)
+      .map(String);
+    return actorIds.includes(String(userId));
+  });
 };
 
 export default function OnCueHomePage() {
@@ -1347,9 +1364,7 @@ return () => {
       return;
     }
 
-    const alreadyApplied = bookings.some(
-      (b) => b.postId === post.id && b.crewId === currentUser.id
-    );
+    const alreadyApplied = hasUserActedOnPost(bookings, post.id, currentUser.id);
     if (alreadyApplied) {
       showToast(
         lang === 'th'
@@ -1383,7 +1398,7 @@ return () => {
     showToast(
       lang === 'th'
         ? post.postType === 'seek'
-          ? 'กดสมัครแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
+          ? '${(typeof post !== "undefined" ? post.postType : p.postType) === "seek" ? "กดจ้างแล้ว" : "กดสมัครงานแล้ว"}! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
           : 'สมัครงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
         : 'Submitted! Added to queue for hirer selection.'
     );
