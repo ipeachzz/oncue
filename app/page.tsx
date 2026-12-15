@@ -403,9 +403,61 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [
   },
 ];
 
+const EXTRA_CATEGORY_LABELS: Record<string, string> = {
+  singer: 'นักร้อง',
+  drummer: 'มือกลอง',
+  guitarist: 'มือกีตาร์',
+  bassist: 'มือเบส',
+  keyboardist: 'มือคีย์บอร์ด',
+  other: 'อื่นๆ',
+};
+
+const ALL_PROFILE_CATEGORY_KEYS: string[] = [
+  'sound_en',
+  'lighting',
+  'sound_cue',
+  'av_cue',
+  'singer',
+  'drummer',
+  'guitarist',
+  'bassist',
+  'keyboardist',
+  'other',
+];
+
 function getCategoryLabel(key: CrewCategoryKey): string {
   const found = CATEGORIES.find((c) => c.key === key);
-  return found ? found.label : key;
+  if (found) return found.label;
+  if (EXTRA_CATEGORY_LABELS[String(key)]) return EXTRA_CATEGORY_LABELS[String(key)];
+  return String(key);
+}
+
+function readCompressedImageFile(file: File, maxDim = 900, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || 1) * scale));
+        const h = Math.max(1, Math.round((img.height || 1) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Failed to load image'));
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
 }
 
 function formatDateRange(start: string, end: string): string {
@@ -495,6 +547,10 @@ export default function OnCueHomePage() {
 
   const [profileName, setProfileName] = useState('');
   const [profileCategory, setProfileCategory] = useState<CrewCategoryKey>('sound_en');
+  const [profileCategories, setProfileCategories] = useState<string[]>(['sound_en']);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string>('');
+  const [profileBioImages, setProfileBioImages] = useState<[string, string, string]>(['', '', '']);
+  const [isEditingProfile, setIsEditingProfile] = useState<boolean>(true);
   const [profileRateInfo, setProfileRateInfo] = useState('');
   const [profileBio, setProfileBio] = useState('');
 
@@ -544,6 +600,20 @@ export default function OnCueHomePage() {
     setProfileCategory(currentUser.category);
     setProfileRateInfo(currentUser.rateInfo);
     setProfileBio(currentUser.bio);
+    const anyUser = currentUser as unknown as Record<string, unknown>;
+    const rawCats = Array.isArray(anyUser.categories)
+      ? (anyUser.categories as string[]).filter(Boolean)
+      : currentUser.category
+      ? [String(currentUser.category)]
+      : ['sound_en'];
+    setProfileCategories(rawCats.length > 0 ? rawCats : ['sound_en']);
+    setProfileAvatarUrl(typeof anyUser.avatarUrl === 'string' ? anyUser.avatarUrl : '');
+    const rawBioImgs = Array.isArray(anyUser.bioImages) ? (anyUser.bioImages as string[]) : [];
+    setProfileBioImages([
+      String(rawBioImgs[0] ?? ''),
+      String(rawBioImgs[1] ?? ''),
+      String(rawBioImgs[2] ?? ''),
+    ]);
   }, [currentUser]);
 
   const purgeExpiredPosts = useCallback(() => {
@@ -1044,6 +1114,12 @@ return () => {
     e.preventDefault();
     if (!currentUser) return;
 
+    if (!isEditingProfile) {
+      setIsEditingProfile(true);
+      showToast(lang === 'th' ? 'ปลดล็อกโหมดแก้ไขโปรไฟล์แล้ว' : 'Profile editing unlocked');
+      return;
+    }
+
     const cleanName = profileName.trim();
     if (!cleanName) {
       showToast(lang === 'th' ? 'กรุณากรอกชื่อบนระบบ' : 'Please enter display name.');
@@ -1052,14 +1128,24 @@ return () => {
 
     const nextRate = profileRateInfo.trim() || (lang === 'th' ? 'ตกลงหน้างาน' : 'Negotiable');
     const nextBio = profileBio.trim() || 'OnCue Member';
+    const nextCategories = profileCategories.length > 0 ? profileCategories : [String(profileCategory || 'sound_en')];
+    const primaryCategory = (nextCategories[0] || 'sound_en') as CrewCategoryKey;
+    const cleanedBioImages: [string, string, string] = [
+      profileBioImages[0] || '',
+      profileBioImages[1] || '',
+      profileBioImages[2] || '',
+    ];
 
-    const updatedUser: UserAccount = {
+    const updatedUser = {
       ...currentUser,
       name: cleanName,
-      category: profileCategory,
+      category: primaryCategory,
+      categories: nextCategories,
+      avatarUrl: profileAvatarUrl,
+      bioImages: cleanedBioImages,
       rateInfo: nextRate,
       bio: nextBio,
-    };
+    } as UserAccount;
 
     setCurrentUser(updatedUser);
     setUsersList((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
@@ -1104,24 +1190,10 @@ return () => {
         });
     }
 
+    setIsEditingProfile(false);
     showToast(lang === 'th' ? 'บันทึกโปรไฟล์เรียบร้อยแล้ว' : 'Profile saved');
   };
 
-  const handleSwitchRoleMode = (nextRole: 'crew' | 'hirer') => {
-    if (!currentUser || currentUser.role === 'admin') return;
-    const updatedUser: UserAccount = { ...currentUser, role: nextRole };
-    setCurrentUser(updatedUser);
-    setUsersList((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
-    showToast(
-      lang === 'th'
-        ? nextRole === 'hirer'
-          ? 'สลับเป็นโหมด "ผู้จ้างงาน"'
-          : 'สลับเป็นโหมด "ผู้สมัคร / ทีมงาน"'
-        : nextRole === 'hirer'
-        ? 'Switched to Hirer mode'
-        : 'Switched to Applicant / Crew mode'
-    );
-  };
 
   const handleOpenPostTab = (presetType?: PostType) => {
     if (!requireAuth(presetType === 'seek' ? t.postSeek : t.postHire)) return;
@@ -2120,7 +2192,7 @@ return () => {
                             : 'border-rose-500/25 bg-[#0A0609] text-neutral-300'
                         }`}
                       >
-                        {getCategoryLabel(catKey)}
+                        {getCategoryLabel(catKey as CrewCategoryKey)}
                       </button>
                     ))}
                   </div>
@@ -2371,35 +2443,7 @@ return () => {
                       </button>
                     </div>
 
-                    {currentUser.role !== 'admin' && (
-                      <div className="mt-3 border-t border-rose-500/20 pt-3">
-                        <p className="mb-1.5 text-[10px] font-bold text-rose-200">{t.roleModeLabel}</p>
-                        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-rose-500/25 bg-[#080508] p-1">
-                          <button
-                            type="button"
-                            onClick={() => handleSwitchRoleMode('crew')}
-                            className={`rounded-lg py-1.5 text-[11px] font-extrabold ${
-                              currentUser.role === 'crew'
-                                ? 'ruby-neon-btn text-white'
-                                : 'text-neutral-400 hover:text-white'
-                            }`}
-                          >
-                            {t.roleCrewLabel}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSwitchRoleMode('hirer')}
-                            className={`rounded-lg py-1.5 text-[11px] font-extrabold ${
-                              currentUser.role === 'hirer'
-                                ? 'ruby-neon-btn text-white'
-                                : 'text-neutral-400 hover:text-white'
-                            }`}
-                          >
-                            {t.roleHirerLabel}
-                          </button>
-                        </div>
-                      </div>
-                    )}
+
 
                     <div className="mt-3 grid grid-cols-2 gap-2 border-t border-rose-500/20 pt-3">
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5">
@@ -2419,9 +2463,72 @@ return () => {
 
                   <form
                     onSubmit={handleSaveProfile}
-                    className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/35 p-4"
+                    className="ruby-sheen-card space-y-3 rounded-2xl border border-rose-500/35 p-4"
                   >
-                    <h3 className="text-sm font-extrabold text-rose-400">{t.profileSectionTitle}</h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-extrabold text-rose-400">{t.profileSectionTitle}</h3>
+                      <span className="rounded-full border border-rose-500/30 bg-[#0A0609] px-2.5 py-0.5 text-[10px] font-bold text-rose-200">
+                        {isEditingProfile ? 'กำลังแก้ไข' : 'ล็อกอยู่'}
+                      </span>
+                    </div>
+
+                    {/* กรอบรูปโปรไฟล์ที่อัปโหลดรูปเองได้ */}
+                    <div className="flex items-center gap-3 rounded-xl border border-rose-500/25 bg-[#0A0609] p-3">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-rose-400/50 bg-[#14090F]">
+                        {profileAvatarUrl ? (
+                          <img
+                            src={profileAvatarUrl}
+                            alt="รูปโปรไฟล์"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-lg font-black text-rose-300">
+                            {(profileName || currentUser.name || 'U').slice(0, 1)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 space-y-1.5">
+                        <p className="text-[11px] font-bold text-rose-100">รูปโปรไฟล์</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <label
+                            className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                              isEditingProfile
+                                ? 'border-rose-400/50 bg-rose-950/50 text-white hover:bg-rose-900/60'
+                                : 'cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500'
+                            }`}
+                          >
+                            อัปโหลดรูปโปรไฟล์
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={!isEditingProfile}
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                try {
+                                  const dataUrl = await readCompressedImageFile(file, 600, 0.8);
+                                  setProfileAvatarUrl(dataUrl);
+                                } catch {
+                                  showToast('อัปโหลดรูปโปรไฟล์ไม่สำเร็จ');
+                                }
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          {profileAvatarUrl && (
+                            <button
+                              type="button"
+                              disabled={!isEditingProfile}
+                              onClick={() => setProfileAvatarUrl('')}
+                              className="rounded-lg border border-rose-500/30 px-2 py-1 text-[10px] font-bold text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              ลบรูป
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-rose-100">
@@ -2430,31 +2537,51 @@ return () => {
                       <input
                         type="text"
                         required
+                        disabled={!isEditingProfile}
                         value={profileName}
                         onChange={(e) => setProfileName(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-rose-100">
-                        {t.profileCategoryLabel}
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(['sound_en', 'lighting', 'sound_cue', 'av_cue'] as const).map((catKey) => (
-                          <button
-                            key={catKey}
-                            type="button"
-                            onClick={() => setProfileCategory(catKey)}
-                            className={`rounded-xl border py-1.5 text-xs font-bold ${
-                              profileCategory === catKey
-                                ? 'ruby-neon-btn border-rose-300 text-white'
-                                : 'border-rose-500/25 bg-[#0A0609] text-neutral-300'
-                            }`}
-                          >
-                            {getCategoryLabel(catKey)}
-                          </button>
-                        ))}
+                      <div className="mb-1 flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-rose-100">
+                          {t.profileCategoryLabel} (เลือกได้หลายตำแหน่ง)
+                        </label>
+                        <span className="text-[10px] text-rose-300">
+                          เลือกแล้ว {profileCategories.length} ตำแหน่ง
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                        {ALL_PROFILE_CATEGORY_KEYS.map((catKey) => {
+                          const isSelected = profileCategories.includes(catKey);
+                          return (
+                            <button
+                              key={catKey}
+                              type="button"
+                              disabled={!isEditingProfile}
+                              onClick={() => {
+                                setProfileCategories((prev) => {
+                                  const exists = prev.includes(catKey);
+                                  const next = exists
+                                    ? prev.filter((item) => item !== catKey)
+                                    : [...prev, catKey];
+                                  const resolved = next.length > 0 ? next : [catKey];
+                                  setProfileCategory(resolved[0] as CrewCategoryKey);
+                                  return resolved;
+                                });
+                              }}
+                              className={`rounded-xl border py-1.5 px-2 text-xs font-bold transition ${
+                                isSelected
+                                  ? 'ruby-neon-btn border-rose-300 text-white'
+                                  : 'border-rose-500/25 bg-[#0A0609] text-neutral-300 hover:border-rose-400/50'
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            >
+                              {getCategoryLabel(catKey as CrewCategoryKey)}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -2464,9 +2591,10 @@ return () => {
                       </label>
                       <input
                         type="text"
+                        disabled={!isEditingProfile}
                         value={profileRateInfo}
                         onChange={(e) => setProfileRateInfo(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                       />
                     </div>
 
@@ -2476,53 +2604,114 @@ return () => {
                       </label>
                       <textarea
                         rows={3}
+                        disabled={!isEditingProfile}
                         value={profileBio}
                         onChange={(e) => setProfileBio(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] p-3 text-xs text-white focus:border-rose-400 focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] p-3 text-xs text-white focus:border-rose-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                       />
+
+                      {/* กรอบอัปโหลดรูปใน Bio 3 รูป */}
+                      <div className="mt-2.5 space-y-1.5">
+                        <p className="text-[11px] font-bold text-rose-100">
+                          รูปภาพประกอบใน Bio (สูงสุด 3 รูป)
+                        </p>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[0, 1, 2].map((slotIdx) => {
+                            const imgSrc = profileBioImages[slotIdx] || '';
+                            return (
+                              <div
+                                key={slotIdx}
+                                className="flex flex-col justify-between overflow-hidden rounded-xl border border-rose-500/30 bg-[#0A0609] p-1.5"
+                              >
+                                <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-rose-500/35 bg-[#12070D]">
+                                  {imgSrc ? (
+                                    <img
+                                      src={imgSrc}
+                                      alt={`รูป Bio ${slotIdx + 1}`}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <span className="text-[10px] font-semibold text-neutral-400">
+                                      กรอบที่ {slotIdx + 1}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="mt-1.5 flex items-center justify-between gap-1">
+                                  <label
+                                    className={`flex-1 cursor-pointer truncate rounded-md border px-1.5 py-1 text-center text-[10px] font-bold ${
+                                      isEditingProfile
+                                        ? 'border-rose-400/40 bg-rose-950/40 text-rose-100 hover:bg-rose-900/60'
+                                        : 'cursor-not-allowed border-neutral-800 bg-neutral-900 text-neutral-500'
+                                    }`}
+                                  >
+                                    {imgSrc ? 'เปลี่ยน' : 'เลือกรูป'}
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      disabled={!isEditingProfile}
+                                      className="hidden"
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        try {
+                                          const dataUrl = await readCompressedImageFile(file, 900, 0.78);
+                                          setProfileBioImages((prev) => {
+                                            const next: [string, string, string] = [
+                                              prev[0] || '',
+                                              prev[1] || '',
+                                              prev[2] || '',
+                                            ];
+                                            next[slotIdx] = dataUrl;
+                                            return next;
+                                          });
+                                        } catch {
+                                          showToast('อัปโหลดรูป Bio ไม่สำเร็จ');
+                                        }
+                                        e.target.value = '';
+                                      }}
+                                    />
+                                  </label>
+                                  {imgSrc && (
+                                    <button
+                                      type="button"
+                                      disabled={!isEditingProfile}
+                                      onClick={() =>
+                                        setProfileBioImages((prev) => {
+                                          const next: [string, string, string] = [
+                                            prev[0] || '',
+                                            prev[1] || '',
+                                            prev[2] || '',
+                                          ];
+                                          next[slotIdx] = '';
+                                          return next;
+                                        })
+                                      }
+                                      className="rounded-md border border-rose-500/30 px-1.5 py-1 text-[10px] font-bold text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      ลบ
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
 
                     <button
                       type="submit"
-                      className="ruby-neon-btn w-full rounded-xl py-2 text-xs font-extrabold text-white"
+                      className={`w-full rounded-xl py-2 text-xs font-extrabold text-white ${
+                        isEditingProfile
+                          ? 'ruby-neon-btn'
+                          : 'border border-rose-400/50 bg-[#1B0D14] hover:border-rose-300'
+                      }`}
                     >
-                      {t.saveProfileBtn}
+                      {isEditingProfile ? t.saveProfileBtn : 'แก้ไขโปรไฟล์'}
                     </button>
                   </form>
 
-                  <div className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/35 p-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-extrabold text-rose-400">
-                        {t.notificationsTitle} ({notifications.length})
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={markAllNotificationsRead}
-                        className="text-[11px] font-bold text-rose-200 hover:text-white"
-                      >
-                        {t.markAllRead}
-                      </button>
-                    </div>
 
-                    <div className="space-y-2">
-                      {notifications.map((notif) => (
-                        <div
-                          key={notif.id}
-                          className={`rounded-xl border p-3 ${
-                            notif.isRead
-                              ? 'border-rose-500/20 bg-[#0A0609]'
-                              : 'border-rose-400/50 bg-rose-950/35'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-bold text-white">{notif.title}</p>
-                            <span className="text-[10px] text-neutral-400">{notif.createdAt}</span>
-                          </div>
-                          <p className="mt-1 text-[11px] text-neutral-300">{notif.detail}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
                 </>
               )}
             </section>
