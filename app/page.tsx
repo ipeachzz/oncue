@@ -43,6 +43,7 @@ interface JobPost {
   budget: string;
   details: string;
   isClosed: boolean;
+  completedAt?: number;
 }
 
 interface JobBooking {
@@ -60,6 +61,7 @@ interface JobBooking {
   status: BookingStatus;
   ratingScore: number | null;
   reviewText: string;
+  completedAt?: number;
 }
 
 interface ChatMessage {
@@ -84,6 +86,8 @@ const ADMIN_CREDENTIALS = {
   password: 'admin01',
 };
 
+const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
 const UI_COPY = {
   th: {
     registerOrLogin: 'สมัคร / เข้าสู่ระบบ',
@@ -91,21 +95,20 @@ const UI_COPY = {
     heroSubtitle: 'เชื่อมต่อผู้จ้างงานกับทีมงานระบบเสียง แสง และคิวโชว์แบบเรียลไทม์',
     heroGuestNote: 'เข้าสู่ระบบและยืนยันอีเมลก่อนเพื่อกดรับงาน โพสต์งาน และจัดการคิว',
     postHire: '+ ประกาศหาทีมงาน',
-    postSeek: '+ เปิดรับคิวงาน',
+    postSeek: '+ หางาน',
     viewList: 'รายการโพสต์',
-    viewCalendar: 'ตารางปฏิทิน',
-    calendarHint: 'เลือกวันที่ในปฏิทินเพื่อดูรายการงานหรือทีมงานที่ว่างในวันนั้น',
+    viewCalendar: 'ดูในรูปแบบปฏิทิน',
+    calendarHint: 'เลือกวันที่ในปฏิทินเพื่อดูรายการของวันนั้น',
     selectedDateLabel: 'รายการวันที่',
-    clearDateFilter: 'ดูทุกวัน',
-    postsCountUnit: 'งาน',
+    clearDateFilter: 'ล้างวันที่เลือก',
     categoryLabel: 'หมวดหมู่',
     allPosts: 'ทั้งหมด',
     hireFilter: 'หาทีมงาน',
-    seekFilter: 'เปิดรับคิว',
-    closedFilter: 'ปิดการหาทีมงาน',
+    seekFilter: 'หางาน',
+    closedFilter: 'มีคนรับงานแล้ว',
     hireTag: 'หาทีมงาน',
-    seekTag: 'เปิดรับคิว',
-    closedTag: 'ปิดการหาทีมงาน',
+    seekTag: 'หางาน',
+    closedTag: 'มีคนรับงานแล้ว',
     acceptJob: 'กดรับงาน',
     acceptedBadge: 'กดรับงานแล้ว',
     applicantsCount: 'คนกดรับงาน',
@@ -113,7 +116,7 @@ const UI_COPY = {
     confirmApplicant: 'คอนเฟิร์มงาน',
     cancelApplicant: 'ยกเลิกทีมงาน',
     deletePost: 'ลบโพสต์',
-    emptyPosts: 'ไม่มีรายการในตัวกรองหรือวันที่เลือก',
+    emptyPosts: 'ไม่มีรายการในตัวกรองนี้',
     navHome: 'หน้าหลัก',
     navPost: 'โพสต์',
     navJobs: 'คิว',
@@ -123,7 +126,7 @@ const UI_COPY = {
     needAuthDesc: 'กรุณาลงทะเบียนหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์นี้',
     createPostTitle: 'สร้างโพสต์ใหม่',
     postTypeHire: 'หาทีมงาน',
-    postTypeSeek: 'เปิดรับคิว',
+    postTypeSeek: 'หางาน',
     postTitlePlaceholder: 'หัวข้อโพสต์ *',
     startDateLabel: 'ตั้งแต่วันที่ *',
     endDateLabel: 'ถึงวันที่ *',
@@ -189,21 +192,20 @@ const UI_COPY = {
     heroSubtitle: 'Connect show hirers with sound, lighting, and cue crews in real time.',
     heroGuestNote: 'Sign up and verify your email first to accept jobs, post gigs, and manage bookings.',
     postHire: '+ Post Hiring',
-    postSeek: '+ Post Availability',
+    postSeek: '+ Looking for Work',
     viewList: 'Feed List',
-    viewCalendar: 'Calendar',
-    calendarHint: 'Tap a date on the calendar to inspect jobs or available crews on that day',
-    selectedDateLabel: 'Date',
-    clearDateFilter: 'Show All Dates',
-    postsCountUnit: 'posts',
+    viewCalendar: 'Calendar Grid',
+    calendarHint: 'Tap a date on the calendar to inspect items on that day',
+    selectedDateLabel: 'Selected Date',
+    clearDateFilter: 'Clear Date',
     categoryLabel: 'Categories',
     allPosts: 'All',
     hireFilter: 'Hiring',
-    seekFilter: 'Available',
-    closedFilter: 'Closed Crew',
+    seekFilter: 'Looking for Work',
+    closedFilter: 'Crew Assigned',
     hireTag: 'Hiring',
-    seekTag: 'Available',
-    closedTag: 'Closed Crew',
+    seekTag: 'Looking for Work',
+    closedTag: 'Crew Assigned',
     acceptJob: 'Accept Job',
     acceptedBadge: 'Accepted',
     applicantsCount: 'applied',
@@ -211,7 +213,7 @@ const UI_COPY = {
     confirmApplicant: 'Confirm',
     cancelApplicant: 'Cancel Crew',
     deletePost: 'Delete',
-    emptyPosts: 'No posts match this filter or selected date.',
+    emptyPosts: 'No posts match this filter.',
     navHome: 'Home',
     navPost: 'Post',
     navJobs: 'Bookings',
@@ -221,7 +223,7 @@ const UI_COPY = {
     needAuthDesc: 'Please sign up or log in to continue.',
     createPostTitle: 'Create New Post',
     postTypeHire: 'Hiring',
-    postTypeSeek: 'Available',
+    postTypeSeek: 'Looking for Work',
     postTitlePlaceholder: 'Post title *',
     startDateLabel: 'Start Date *',
     endDateLabel: 'End Date *',
@@ -464,15 +466,13 @@ export default function OnCueHomePage() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('all');
   const [postTypeFilter, setPostTypeFilter] = useState<'all' | PostType | 'closed'>('all');
 
-  // สถานะปฏิทิน (ค่าเริ่มต้นเป็นเดือนธันวาคม 2026 ตามข้อมูลงานในระบบ)
   const [calendarYear, setCalendarYear] = useState<number>(2026);
-  const [calendarMonth, setCalendarMonth] = useState<number>(11); // 0 = Jan, 11 = Dec
+  const [calendarMonth, setCalendarMonth] = useState<number>(11);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>('');
 
   const [usersList, setUsersList] = useState<UserAccount[]>(INITIAL_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
-  // โมดอลลงทะเบียน / เข้าสู่ระบบผู้ใช้ทั่วไป
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
   const [authUsername, setAuthUsername] = useState('');
@@ -483,7 +483,6 @@ export default function OnCueHomePage() {
   const [authError, setAuthError] = useState('');
   const [pendingActionMessage, setPendingActionMessage] = useState('');
 
-  // โมดอลล็อกอินแอดมินแยกต่างหาก (เปิดจากปุ่มลับมุมขวาล่างสุด)
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [adminUsernameInput, setAdminUsernameInput] = useState('');
   const [adminPasswordInput, setAdminPasswordInput] = useState('');
@@ -501,7 +500,6 @@ export default function OnCueHomePage() {
   const [selectedChatUserId, setSelectedChatUserId] = useState<string>(INITIAL_USERS[0].id);
   const [adminReplyText, setAdminReplyText] = useState('');
 
-  // ฟอร์มสร้างโพสต์ (กำหนดช่วงวัน startDate ถึง endDate)
   const [newPostType, setNewPostType] = useState<PostType>('hire');
   const [newPostCategory, setNewPostCategory] = useState<CrewCategoryKey>('sound_en');
   const [newPostTitle, setNewPostTitle] = useState('');
@@ -514,6 +512,40 @@ export default function OnCueHomePage() {
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
 
   const isAdmin = currentUser?.role === 'admin';
+
+  // ลบโพสต์อัตโนมัติเมื่อจบงานไปแล้วครบ 1 เดือน (30 วัน)
+  const purgeExpiredPosts = useCallback(() => {
+    const now = Date.now();
+    setPosts((prevPosts) => {
+      const expiredIds: string[] = [];
+      const kept = prevPosts.filter((post) => {
+        const completedTs =
+          post.completedAt ??
+          bookings.find(
+            (b) => b.postId === post.id && b.status === 'completed' && b.completedAt
+          )?.completedAt;
+
+        if (completedTs && now - completedTs >= ONE_MONTH_MS) {
+          expiredIds.push(post.id);
+          return false;
+        }
+        return true;
+      });
+
+      if (expiredIds.length > 0 && supabase) {
+        expiredIds.forEach((id) => {
+          void supabase.from('posts').delete().eq('id', id);
+        });
+      }
+      return kept;
+    });
+  }, [bookings]);
+
+  useEffect(() => {
+    purgeExpiredPosts();
+    const timer = setInterval(purgeExpiredPosts, 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [purgeExpiredPosts]);
 
   const isUserVerified = useCallback(
     (userId?: string, displayName?: string) => {
@@ -597,28 +629,41 @@ export default function OnCueHomePage() {
         .order('created_at', { ascending: false });
 
       if (mounted && dbPosts && dbPosts.length > 0) {
-        const mapped: JobPost[] = dbPosts.map((row: Record<string, unknown>) => {
-          const startStr = String(row.start_date ?? row.event_date ?? '2026-12-20');
-          const endStr = String(row.end_date ?? startStr);
-          return {
-            id: String(row.id ?? ''),
-            authorId: String(row.author_id ?? 'user'),
-            authorName: String(row.author_name ?? 'OnCue User'),
-            authorRole:
-              row.author_role === 'crew' ? 'crew' : row.author_role === 'admin' ? 'admin' : 'hirer',
-            postType: row.post_type === 'seek' ? 'seek' : 'hire',
-            category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
-              ? String(row.category)
-              : 'sound_en') as CrewCategoryKey,
-            title: String(row.title ?? 'รายการงาน'),
-            startDate: startStr,
-            endDate: endStr,
-            location: String(row.location ?? '-'),
-            budget: String(row.budget ?? '-'),
-            details: String(row.details ?? ''),
-            isClosed: Boolean(row.is_closed),
-          };
-        });
+        const now = Date.now();
+        const mapped: JobPost[] = dbPosts
+          .map((row: Record<string, unknown>) => {
+            const startStr = String(row.start_date ?? row.event_date ?? '2026-12-20');
+            const endStr = String(row.end_date ?? startStr);
+            const completedAtMs = row.completed_at
+              ? new Date(String(row.completed_at)).getTime()
+              : undefined;
+            return {
+              id: String(row.id ?? ''),
+              authorId: String(row.author_id ?? 'user'),
+              authorName: String(row.author_name ?? 'OnCue User'),
+              authorRole:
+                row.author_role === 'crew' ? 'crew' : row.author_role === 'admin' ? 'admin' : 'hirer',
+              postType: row.post_type === 'seek' ? 'seek' : 'hire',
+              category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
+                ? String(row.category)
+                : 'sound_en') as CrewCategoryKey,
+              title: String(row.title ?? 'รายการงาน'),
+              startDate: startStr,
+              endDate: endStr,
+              location: String(row.location ?? '-'),
+              budget: String(row.budget ?? '-'),
+              details: String(row.details ?? ''),
+              isClosed: Boolean(row.is_closed),
+              completedAt: Number.isFinite(completedAtMs) ? completedAtMs : undefined,
+            };
+          })
+          .filter((p) => {
+            if (p.completedAt && now - p.completedAt >= ONE_MONTH_MS) {
+              void supabase?.from('posts').delete().eq('id', p.id);
+              return false;
+            }
+            return true;
+          });
         setPosts(mapped);
       }
     }
@@ -852,10 +897,6 @@ export default function OnCueHomePage() {
   const handleOpenPostTab = (presetType?: PostType) => {
     if (!requireAuth(presetType === 'seek' ? t.postSeek : t.postHire)) return;
     if (presetType) setNewPostType(presetType);
-    if (selectedCalendarDate) {
-      setNewPostStartDate(selectedCalendarDate);
-      setNewPostEndDate(selectedCalendarDate);
-    }
     setActiveTab('post');
   };
 
@@ -1035,7 +1076,7 @@ export default function OnCueHomePage() {
     if (!currentUser) return;
 
     if (post.isClosed) {
-      showToast(lang === 'th' ? 'โพสต์นี้ปิดการหาทีมงานแล้ว' : 'Crew hiring is closed for this post.');
+      showToast(lang === 'th' ? 'งานนี้มีคนรับงานแล้ว' : 'Crew has already been assigned.');
       return;
     }
 
@@ -1092,11 +1133,11 @@ export default function OnCueHomePage() {
 
     showToast(
       lang === 'th'
-        ? `คอนเฟิร์ม ${booking.crewName} แล้ว และย้ายโพสต์ไปหมวด "ปิดการหาทีมงาน"`
-        : `Confirmed ${booking.crewName} & moved post to Closed Crew.`
+        ? `คอนเฟิร์ม ${booking.crewName} แล้ว และเปลี่ยนสถานะเป็น "มีคนรับงานแล้ว"`
+        : `Confirmed ${booking.crewName} & marked as Crew Assigned.`
     );
     pushNotification(
-      lang === 'th' ? 'คอนเฟิร์มงานแล้ว • ปิดการหาทีมงาน' : 'Confirmed • Crew hiring closed',
+      lang === 'th' ? 'คอนเฟิร์มงานแล้ว • มีคนรับงานแล้ว' : 'Confirmed • Crew Assigned',
       `คอนเฟิร์ม ${booking.crewName} สำหรับงาน "${booking.jobTitle}"`
     );
   };
@@ -1154,6 +1195,7 @@ export default function OnCueHomePage() {
   const handleHirerConfirmCompletion = async (payload: { rating: number; review: string }) => {
     if (!completingBooking) return;
     const target = completingBooking;
+    const finishedAtMs = Date.now();
 
     setBookings((prev) =>
       prev.map((b) =>
@@ -1163,10 +1205,22 @@ export default function OnCueHomePage() {
               status: 'completed',
               ratingScore: payload.rating,
               reviewText: payload.review,
+              completedAt: finishedAtMs,
             }
           : b
       )
     );
+
+    setPosts((prev) =>
+      prev.map((p) => (p.id === target.postId ? { ...p, completedAt: finishedAtMs } : p))
+    );
+
+    if (supabase) {
+      void supabase
+        .from('posts')
+        .update({ completed_at: new Date(finishedAtMs).toISOString() })
+        .eq('id', target.postId);
+    }
 
     setUsersList((prev) =>
       prev.map((u) => {
@@ -1194,8 +1248,8 @@ export default function OnCueHomePage() {
 
     showToast(
       lang === 'th'
-        ? `คอนเฟิร์มจบงานและให้ ★ ${payload.rating.toFixed(1)} แล้ว`
-        : `Confirmed completion & rated ★ ${payload.rating.toFixed(1)}`
+        ? `คอนเฟิร์มจบงานและให้ ★ ${payload.rating.toFixed(1)} แล้ว (โพสต์จะถูกลบอัตโนมัติหลังจบงาน 1 เดือน)`
+        : `Confirmed completion & rated ★ ${payload.rating.toFixed(1)} (Post auto-deletes 1 month after completion)`
     );
     pushNotification(
       lang === 'th'
@@ -1207,9 +1261,8 @@ export default function OnCueHomePage() {
     setCompletingBooking(null);
   };
 
-  // คำนวณวันในเดือนสำหรับตารางปฏิทิน
   const calendarDays = useMemo(() => {
-    const firstDayWeekday = new Date(calendarYear, calendarMonth, 1).getDay(); // 0 = Sun
+    const firstDayWeekday = new Date(calendarYear, calendarMonth, 1).getDay();
     const totalDaysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
     const cells: Array<{ day: number | null; iso: string }> = [];
 
@@ -1248,16 +1301,25 @@ export default function OnCueHomePage() {
     }
   };
 
+  // โพสต์ในวันที่กดเลือกบนปฏิทิน (สำหรับดูเฉพาะวันนั้นๆ โดยไม่บังคับฟีดหลัก)
+  const postsOnSelectedCalendarDate = useMemo(() => {
+    if (!selectedCalendarDate) return [];
+    return posts.filter((post) => {
+      const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
+      return matchCategory && isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate);
+    });
+  }, [posts, selectedCalendarDate, selectedCategory]);
+
+  // รายการโพสต์หลัก: กรองตามหมวดหมู่และสถานะเสมอ (ไม่เชื่อมต่อกับการเลือกวันในปฏิทิน)
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
       const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
-      const matchDate = isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate);
-      if (!matchCategory || !matchDate) return false;
+      if (!matchCategory) return false;
       if (postTypeFilter === 'closed') return post.isClosed;
       if (postTypeFilter === 'all') return !post.isClosed;
       return !post.isClosed && post.postType === postTypeFilter;
     });
-  }, [posts, selectedCategory, postTypeFilter, selectedCalendarDate]);
+  }, [posts, selectedCategory, postTypeFilter]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
 
@@ -1384,7 +1446,6 @@ export default function OnCueHomePage() {
                 </div>
               </section>
 
-              {/* แถบสลับโหมด: รายการโพสต์ vs ตารางปฏิทิน */}
               <section className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/25 p-3">
                 <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-rose-500/25 bg-[#080508] p-1">
                   <button
@@ -1407,7 +1468,6 @@ export default function OnCueHomePage() {
                   </button>
                 </div>
 
-                {/* ตารางปฏิทินสำหรับกดดูงานตามวันที่ */}
                 {feedViewMode === 'calendar' && (
                   <div className="space-y-2.5 rounded-xl border border-rose-500/25 bg-[#080508] p-2.5">
                     <div className="flex items-center justify-between">
@@ -1481,22 +1541,51 @@ export default function OnCueHomePage() {
                       })}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
-                      <span className="text-neutral-400">
-                        {selectedCalendarDate
-                          ? `${t.selectedDateLabel}: ${selectedCalendarDate}`
-                          : t.calendarHint}
-                      </span>
-                      {selectedCalendarDate && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCalendarDate('')}
-                          className="shrink-0 rounded-lg border border-rose-400/40 bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold text-rose-200"
-                        >
-                          {t.clearDateFilter}
-                        </button>
-                      )}
-                    </div>
+                    {selectedCalendarDate ? (
+                      <div className="space-y-1.5 rounded-xl border border-rose-400/35 bg-[#12080E] p-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-extrabold text-rose-300">
+                            {t.selectedDateLabel}: {selectedCalendarDate} ({postsOnSelectedCalendarDate.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCalendarDate('')}
+                            className="rounded-md border border-rose-400/40 bg-black/50 px-2 py-0.5 text-[10px] font-bold text-rose-200"
+                          >
+                            {t.clearDateFilter}
+                          </button>
+                        </div>
+
+                        {postsOnSelectedCalendarDate.length === 0 ? (
+                          <p className="text-[11px] text-neutral-400">{t.emptyPosts}</p>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {postsOnSelectedCalendarDate.map((item) => (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/20 bg-[#080508] px-2.5 py-1.5 text-[11px]"
+                              >
+                                <div className="min-w-0">
+                                  <span className="mr-1.5 rounded bg-rose-950 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-300">
+                                    {item.isClosed
+                                      ? t.closedTag
+                                      : item.postType === 'hire'
+                                      ? t.hireTag
+                                      : t.seekTag}
+                                  </span>
+                                  <span className="font-bold text-white">{item.title}</span>
+                                </div>
+                                <span className="shrink-0 text-[10px] font-bold text-rose-300">
+                                  {item.budget}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-neutral-400">{t.calendarHint}</p>
+                    )}
                   </div>
                 )}
 
@@ -1761,7 +1850,6 @@ export default function OnCueHomePage() {
                     className="w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
                   />
 
-                  {/* กำหนดช่วงวัน: ตั้งแต่วันที่ ถึงวันที่ */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="mb-1 block text-[10px] font-bold text-rose-200">
@@ -2268,7 +2356,6 @@ export default function OnCueHomePage() {
             </section>
           )}
 
-          {/* แอบทางเข้า admin ไว้ด้านล่างสุดมุมขวามือ */}
           <div className="mt-6 flex justify-end pb-2">
             <button
               type="button"
@@ -2357,7 +2444,6 @@ export default function OnCueHomePage() {
         )}
       </div>
 
-      {/* โมดอลดูโปรไฟล์ทีมงานที่กดสมัครงานเข้ามา */}
       {inspectingBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <div className="ruby-sheen-card w-full max-w-[380px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white">
@@ -2414,7 +2500,6 @@ export default function OnCueHomePage() {
         </div>
       )}
 
-      {/* โมดอลลงทะเบียน & เข้าสู่ระบบสำหรับผู้ใช้ (แยกแอดมินออกไปแล้ว + ใช้ Username / Password) */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <form
@@ -2601,7 +2686,6 @@ export default function OnCueHomePage() {
         </div>
       )}
 
-      {/* โมดอลเข้าสู่ระบบแอดมินแยกต่างหาก (เปิดจากคำว่า admin มุมขวาล่างสุด) */}
       {adminModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <form
