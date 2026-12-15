@@ -365,68 +365,6 @@ const INITIAL_USERS: UserAccount[] = [
   },
 ];
 
-const INITIAL_POSTS: JobPost[] = [
-  {
-    id: 'post-1',
-    authorId: 'user-studio-stage',
-    authorName: 'Studio Stage TH',
-    authorRole: 'hirer',
-    postType: 'hire',
-    category: 'sound_en',
-    title: 'ต้องการ Sound EN คุมระบบเสียงงานคอนเสิร์ตกลางแจ้ง',
-    startDate: '2026-12-20',
-    endDate: '2026-12-21',
-    location: 'นนทบุรี',
-    budget: '4,500 บาท / คิว',
-    details: 'เช็กซาวด์บ่ายสอง เล่นจริงค่ำ คล่องมิกซ์ดิจิทัลและแก้ปัญหาหน้างานไว',
-    isClosed: false,
-  },
-  {
-    id: 'post-2',
-    authorId: 'user-lightlab',
-    authorName: 'LightLab Production',
-    authorRole: 'hirer',
-    postType: 'hire',
-    category: 'lighting',
-    title: 'รับ Lighting Operator งานเปิดตัวสินค้า & โชว์แสงสี',
-    startDate: '2026-12-22',
-    endDate: '2026-12-22',
-    location: 'กรุงเทพฯ',
-    budget: '4,000 บาท / คิว',
-    details: 'โปรแกรมคิวไฟล่วงหน้า 1 วัน คุมหน้างานวันจริงเต็มวัน',
-    isClosed: false,
-  },
-  {
-    id: 'post-3',
-    authorId: 'user-peach-cue',
-    authorName: 'พีช ซาวด์คิว',
-    authorRole: 'crew',
-    postType: 'seek',
-    category: 'sound_cue',
-    title: 'จ้างงาน Sound Cue ปล่อยคิวเพลง/ซาวด์เอฟเฟกต์',
-    startDate: '2026-12-25',
-    endDate: '2026-12-27',
-    location: 'กทม. - ปริมณฑล',
-    budget: '3,500 บาท / คิว',
-    details: 'พร้อมซ้อมคิวล่วงหน้า ปล่อยคิวแม่นยำตามไทม์ไลน์',
-    isClosed: false,
-  },
-  {
-    id: 'post-4',
-    authorId: 'user-studio-stage',
-    authorName: 'Studio Stage TH',
-    authorRole: 'hirer',
-    postType: 'hire',
-    category: 'av_cue',
-    title: 'หา AV Cue คุมสวิตช์ภาพ จอ LED และวิดีโอคิว',
-    startDate: '2026-12-27',
-    endDate: '2026-12-28',
-    location: 'กรุงเทพฯ',
-    budget: '4,200 บาท / คิว',
-    details: 'ทำงานร่วมกับ Stage Manager ปล่อยคิวภาพและกราฟิกตรงจังหวะ',
-    isClosed: false,
-  },
-];
 
 const INITIAL_CHATS: ChatMessage[] = [
   {
@@ -574,7 +512,7 @@ export default function OnCueHomePage() {
   const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [adminAuthError, setAdminAuthError] = useState('');
 
-  const [posts, setPosts] = useState<JobPost[]>(INITIAL_POSTS);
+  const [posts, setPosts] = useState<JobPost[]>([]);
   const [bookings, setBookings] = useState<JobBooking[]>([]);
   const [chats, setChats] = useState<ChatMessage[]>(INITIAL_CHATS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
@@ -757,7 +695,7 @@ export default function OnCueHomePage() {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (mounted && dbPosts && dbPosts.length > 0) {
+      if (mounted && Array.isArray(dbPosts)) {
         const now = Date.now();
         const mapped: JobPost[] = dbPosts
           .map((row: Record<string, unknown>): JobPost => {
