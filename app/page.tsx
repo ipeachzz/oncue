@@ -17,6 +17,7 @@ interface UserAccount {
   id: string;
   name: string;
   username: string;
+  password?: string;
   email: string;
   role: UserRole;
   category: CrewCategoryKey;
@@ -93,7 +94,7 @@ const UI_COPY = {
     registerOrLogin: 'สมัคร / เข้าสู่ระบบ',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'เชื่อมต่อผู้จ้างงานกับทีมงานระบบเสียง แสง และคิวโชว์แบบเรียลไทม์',
-    heroGuestNote: 'เข้าสู่ระบบและยืนยันอีเมลก่อนเพื่อกดรับงาน โพสต์งาน และจัดการคิว',
+    heroGuestNote: 'ต้องลงทะเบียนและยืนยันอีเมลก่อน จึงจะเข้าสู่ระบบและใช้งานฟีเจอร์ทั้งหมดได้',
     postHire: '+ ประกาศหาทีมงาน',
     postSeek: '+ หางาน',
     viewList: 'รายการโพสต์',
@@ -122,8 +123,8 @@ const UI_COPY = {
     navJobs: 'คิว',
     navAccount: 'แอ็กเคานต์',
     navAdmin: 'แอดมิน',
-    needAuthTitle: 'ต้องสมัครและยืนยันอีเมลก่อน',
-    needAuthDesc: 'กรุณาลงทะเบียนหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์นี้',
+    needAuthTitle: 'ต้องลงทะเบียนและยืนยันอีเมลก่อน',
+    needAuthDesc: 'กรุณาลงทะเบียนบัญชีใหม่และยืนยันอีเมลให้เรียบร้อยก่อนเข้าสู่ระบบ',
     createPostTitle: 'สร้างโพสต์ใหม่',
     postTypeHire: 'หาทีมงาน',
     postTypeSeek: 'หางาน',
@@ -190,7 +191,7 @@ const UI_COPY = {
     registerOrLogin: 'Sign Up / Login',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'Connect show hirers with sound, lighting, and cue crews in real time.',
-    heroGuestNote: 'Sign up and verify your email first to accept jobs, post gigs, and manage bookings.',
+    heroGuestNote: 'You must register and verify your email first before logging in.',
     postHire: '+ Post Hiring',
     postSeek: '+ Looking for Work',
     viewList: 'Feed List',
@@ -220,7 +221,7 @@ const UI_COPY = {
     navAccount: 'Account',
     navAdmin: 'Admin',
     needAuthTitle: 'Registration & Email Verification Required',
-    needAuthDesc: 'Please sign up or log in to continue.',
+    needAuthDesc: 'Please register an account and verify your email before logging in.',
     createPostTitle: 'Create New Post',
     postTypeHire: 'Hiring',
     postTypeSeek: 'Looking for Work',
@@ -699,7 +700,7 @@ export default function OnCueHomePage() {
       openAuthModal(
         'register',
         lang === 'th'
-          ? `ต้องสมัครและยืนยันอีเมลก่อนจึงจะ "${actionLabel}" ได้ครับ`
+          ? `ต้องลงทะเบียนและยืนยันอีเมลก่อนจึงจะ "${actionLabel}" ได้ครับ`
           : `Please register and verify your email before "${actionLabel}".`
       );
       return false;
@@ -781,6 +782,20 @@ export default function OnCueHomePage() {
         return;
       }
 
+      const duplicateUser = usersList.some(
+        (u) =>
+          u.username.toLowerCase() === cleanUsername.toLowerCase() ||
+          u.email.toLowerCase() === cleanEmail.toLowerCase()
+      );
+      if (duplicateUser) {
+        setAuthError(
+          lang === 'th'
+            ? 'Username หรืออีเมลนี้ถูกลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบ'
+            : 'This username or email is already registered. Please log in.'
+        );
+        return;
+      }
+
       if (supabase) {
         const { error } = await supabase.auth.signUp({
           email: cleanEmail,
@@ -808,34 +823,72 @@ export default function OnCueHomePage() {
       return;
     }
 
+    // โหมดเข้าสู่ระบบ: ต้องลงทะเบียนไว้ก่อนเท่านั้น
     const matched = usersList.find(
       (u) =>
         u.username.toLowerCase() === cleanUsername.toLowerCase() ||
-        u.name.toLowerCase() === cleanUsername.toLowerCase()
+        u.email.toLowerCase() === cleanUsername.toLowerCase()
     );
 
-    if (matched?.isBanned) {
+    if (!matched) {
+      if (supabase && cleanUsername.includes('@')) {
+        const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+          email: cleanUsername,
+          password: cleanPassword,
+        });
+        if (!signInErr && signInData.user) {
+          const meta = signInData.user.user_metadata ?? {};
+          const syncedAccount: UserAccount = {
+            id: signInData.user.id,
+            name: String(meta.full_name ?? cleanUsername.split('@')[0]),
+            username: String(meta.username ?? cleanUsername.split('@')[0]),
+            password: cleanPassword,
+            email: signInData.user.email ?? cleanUsername,
+            role: 'crew',
+            category: 'sound_en',
+            bio: 'OnCue Member',
+            isBanned: false,
+            isVerified: false,
+            emailVerified: Boolean(signInData.user.email_confirmed_at),
+            completedJobs: 0,
+            ratingSum: 0,
+            ratingAvg: 0.0,
+          };
+          finalizeUserSession(syncedAccount, false);
+          return;
+        }
+      }
+
+      setAuthError(
+        lang === 'th'
+          ? 'ไม่พบบัญชีนี้ในระบบ กรุณาลงทะเบียนก่อนเข้าสู่ระบบ'
+          : 'Account not found. Please register before logging in.'
+      );
+      return;
+    }
+
+    if (!matched.emailVerified) {
+      setAuthError(
+        lang === 'th'
+          ? 'บัญชีนี้ยังไม่ได้ยืนยันอีเมล กรุณายืนยันอีเมลให้เรียบร้อยก่อน'
+          : 'Email is not verified yet. Please verify your email first.'
+      );
+      return;
+    }
+
+    if (matched.password && matched.password !== cleanPassword) {
+      setAuthError(
+        lang === 'th' ? 'รหัสผ่านไม่ถูกต้อง' : 'Incorrect password.'
+      );
+      return;
+    }
+
+    if (matched.isBanned) {
       setAuthError(lang === 'th' ? 'บัญชีนี้ถูกแบนโดยแอดมิน' : 'This account is banned.');
       return;
     }
 
-    const loginAccount: UserAccount = matched ?? {
-      id: `user-${cleanUsername.toLowerCase()}`,
-      name: cleanUsername,
-      username: cleanUsername,
-      email: `${cleanUsername}@oncue.app`,
-      role: 'crew',
-      category: 'sound_en',
-      bio: 'OnCue Member',
-      isBanned: false,
-      isVerified: false,
-      emailVerified: true,
-      completedJobs: 0,
-      ratingSum: 0,
-      ratingAvg: 0.0,
-    };
-
-    finalizeUserSession(loginAccount, false);
+    finalizeUserSession(matched, false);
   };
 
   const handleAdminLoginSubmit = (e: React.FormEvent) => {
@@ -880,6 +933,7 @@ export default function OnCueHomePage() {
       id: `user-${authUsername.trim().toLowerCase()}-${Date.now()}`,
       name: authName.trim() || authUsername.trim(),
       username: authUsername.trim(),
+      password: authPassword.trim(),
       email: authEmail.trim(),
       role: 'crew',
       category: 'sound_en',
