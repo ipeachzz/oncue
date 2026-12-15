@@ -1166,7 +1166,7 @@ return () => {
       supabase
         .from('posts')
         .insert({
-          id: created.id,
+          id: toValidUuid(String(created.id ?? "")),
           author_id: currentUser.id,
           author_name: currentUser.name,
           author_role: currentUser.role,
