@@ -24,7 +24,6 @@ interface UserAccount {
   bio: string;
   isBanned: boolean;
   isVerified: boolean;
-  emailVerified: boolean;
   completedJobs: number;
   ratingSum: number;
   ratingAvg: number;
@@ -94,7 +93,7 @@ const UI_COPY = {
     registerOrLogin: 'สมัคร / เข้าสู่ระบบ',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'เชื่อมต่อผู้จ้างงานกับทีมงานระบบเสียง แสง และคิวโชว์แบบเรียลไทม์',
-    heroGuestNote: 'ต้องลงทะเบียนและยืนยันอีเมลก่อน จึงจะเข้าสู่ระบบและใช้งานฟีเจอร์ทั้งหมดได้',
+    heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ รับงาน และจัดการคิวได้ทันที',
     postHire: '+ ประกาศหาทีมงาน',
     postSeek: '+ หางาน',
     viewList: 'รายการโพสต์',
@@ -123,8 +122,8 @@ const UI_COPY = {
     navJobs: 'คิว',
     navAccount: 'แอ็กเคานต์',
     navAdmin: 'แอดมิน',
-    needAuthTitle: 'ต้องลงทะเบียนและยืนยันอีเมลก่อน',
-    needAuthDesc: 'กรุณาลงทะเบียนบัญชีใหม่และยืนยันอีเมลให้เรียบร้อยก่อนเข้าสู่ระบบ',
+    needAuthTitle: 'ต้องสมัครหรือเข้าสู่ระบบก่อน',
+    needAuthDesc: 'กรุณาสมัครบัญชีใหม่หรือเข้าสู่ระบบก่อนดำเนินการต่อ',
     createPostTitle: 'สร้างโพสต์ใหม่',
     postTypeHire: 'หาทีมงาน',
     postTypeSeek: 'หางาน',
@@ -148,7 +147,7 @@ const UI_COPY = {
     reviewLabel: 'รีวิวจากผู้จ้าง',
     noReview: '(ไม่ได้พิมพ์รีวิว)',
     accountTitle: 'แอ็กเคานต์ส่วนตัว',
-    accountGuestDesc: 'ลงทะเบียนหรือเข้าสู่ระบบเพื่อดูโปรไฟล์ เรทดาวเฉลี่ย และแจ้งเตือนทั้งหมด',
+    accountGuestDesc: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อดูโปรไฟล์ เรทดาวเฉลี่ย และแจ้งเตือนทั้งหมด',
     logout: 'ออก',
     avgRating: 'เรทดาวเฉลี่ย',
     completedCount: 'จบงานแล้ว',
@@ -179,10 +178,9 @@ const UI_COPY = {
     usernameLabel: 'Username *',
     passwordLabel: 'Password *',
     nameLabel: 'ชื่อบนระบบ *',
-    emailLabel: 'อีเมล *',
+    emailLabel: 'อีเมล * (ห้ามซ้ำ)',
     cancel: 'ยกเลิก',
-    confirmRegister: 'ส่งลิงก์ยืนยัน & สมัคร',
-    verifyEmailBtn: 'ยืนยันลิงก์อีเมลแล้ว',
+    confirmRegister: 'ยืนยันสมัครสมาชิก',
     confirmLogin: 'เข้าสู่ระบบ',
     confirmAdmin: 'เข้าสู่ระบบแอดมิน',
     close: 'ปิด',
@@ -191,7 +189,7 @@ const UI_COPY = {
     registerOrLogin: 'Sign Up / Login',
     heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
     heroSubtitle: 'Connect show hirers with sound, lighting, and cue crews in real time.',
-    heroGuestNote: 'You must register and verify your email first before logging in.',
+    heroGuestNote: 'Sign up or log in to post jobs, accept gigs, and manage bookings.',
     postHire: '+ Post Hiring',
     postSeek: '+ Looking for Work',
     viewList: 'Feed List',
@@ -220,8 +218,8 @@ const UI_COPY = {
     navJobs: 'Bookings',
     navAccount: 'Account',
     navAdmin: 'Admin',
-    needAuthTitle: 'Registration & Email Verification Required',
-    needAuthDesc: 'Please register an account and verify your email before logging in.',
+    needAuthTitle: 'Sign Up or Login Required',
+    needAuthDesc: 'Please register an account or log in before continuing.',
     createPostTitle: 'Create New Post',
     postTypeHire: 'Hiring',
     postTypeSeek: 'Looking for Work',
@@ -276,10 +274,9 @@ const UI_COPY = {
     usernameLabel: 'Username *',
     passwordLabel: 'Password *',
     nameLabel: 'Display Name *',
-    emailLabel: 'Email *',
+    emailLabel: 'Email * (Unique)',
     cancel: 'Cancel',
-    confirmRegister: 'Send Verification & Register',
-    verifyEmailBtn: 'Email Link Verified',
+    confirmRegister: 'Register Account',
     confirmLogin: 'Log In',
     confirmAdmin: 'Log In as Admin',
     close: 'Close',
@@ -297,7 +294,6 @@ const INITIAL_USERS: UserAccount[] = [
     bio: 'ผู้จ้างงานระบบเสียงและโปรดักชันคอนเสิร์ต',
     isBanned: false,
     isVerified: true,
-    emailVerified: true,
     completedJobs: 4,
     ratingSum: 19.0,
     ratingAvg: 4.8,
@@ -312,7 +308,6 @@ const INITIAL_USERS: UserAccount[] = [
     bio: 'ทีมงาน Sound Cue ปล่อยคิวเพลงและซาวด์หน้างาน ประสบการณ์ 5 ปี',
     isBanned: false,
     isVerified: true,
-    emailVerified: true,
     completedJobs: 6,
     ratingSum: 29.0,
     ratingAvg: 4.8,
@@ -327,7 +322,6 @@ const INITIAL_USERS: UserAccount[] = [
     bio: 'ผู้จ้างงาน Lighting Operator และทีมไฟโชว์',
     isBanned: false,
     isVerified: false,
-    emailVerified: true,
     completedJobs: 2,
     ratingSum: 9.0,
     ratingAvg: 4.5,
@@ -480,7 +474,6 @@ export default function OnCueHomePage() {
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
-  const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
   const [authError, setAuthError] = useState('');
   const [pendingActionMessage, setPendingActionMessage] = useState('');
 
@@ -623,6 +616,40 @@ export default function OnCueHomePage() {
     let mounted = true;
     async function loadInitialData() {
       if (!supabase) return;
+
+      const { data: dbProfiles } = await supabase.from('profiles').select('*');
+      if (mounted && dbProfiles && dbProfiles.length > 0) {
+        setUsersList((prev) => {
+          const byEmail = new Map<string, UserAccount>();
+          prev.forEach((u) => byEmail.set(u.email.toLowerCase(), u));
+          dbProfiles.forEach((row: Record<string, unknown>) => {
+            const emailStr = String(row.email ?? '').trim().toLowerCase();
+            if (!emailStr) return;
+            const existing = byEmail.get(emailStr);
+            const resolvedRole: UserRole =
+              row.role === 'crew' ? 'crew' : row.role === 'admin' ? 'admin' : 'hirer';
+            byEmail.set(emailStr, {
+              id: String(row.id ?? existing?.id ?? `user-${emailStr}`),
+              name: String(row.full_name ?? existing?.name ?? emailStr.split('@')[0]),
+              username: String(row.username ?? existing?.username ?? emailStr.split('@')[0]),
+              password: existing?.password,
+              email: emailStr,
+              role: resolvedRole,
+              category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
+                ? String(row.category)
+                : existing?.category ?? 'sound_en') as CrewCategoryKey,
+              bio: String(row.bio ?? existing?.bio ?? 'OnCue Member'),
+              isBanned: existing?.isBanned ?? false,
+              isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
+              completedJobs: existing?.completedJobs ?? 0,
+              ratingSum: existing?.ratingSum ?? 0,
+              ratingAvg: existing?.ratingAvg ?? 0.0,
+            });
+          });
+          return Array.from(byEmail.values());
+        });
+      }
+
       const { data: dbPosts } = await supabase
         .from('posts')
         .select('*')
@@ -683,7 +710,6 @@ export default function OnCueHomePage() {
   const openAuthModal = (mode: 'register' | 'login', message = '') => {
     setAuthMode(mode);
     setAuthError('');
-    setAwaitingEmailVerification(false);
     setPendingActionMessage(message);
     setAuthModalOpen(true);
   };
@@ -700,8 +726,8 @@ export default function OnCueHomePage() {
       openAuthModal(
         'register',
         lang === 'th'
-          ? `ต้องลงทะเบียนและยืนยันอีเมลก่อนจึงจะ "${actionLabel}" ได้ครับ`
-          : `Please register and verify your email before "${actionLabel}".`
+          ? `กรุณาสมัครสมาชิกหรือเข้าสู่ระบบก่อนจึงจะ "${actionLabel}" ได้ครับ`
+          : `Please register or log in before "${actionLabel}".`
       );
       return false;
     }
@@ -713,40 +739,46 @@ export default function OnCueHomePage() {
   };
 
   const finalizeUserSession = (account: UserAccount, isNewReg: boolean) => {
-    const verifiedAccount: UserAccount = { ...account, emailVerified: true };
     setUsersList((prev) => {
-      const exists = prev.some((u) => u.id === verifiedAccount.id);
+      const exists = prev.some(
+        (u) => u.id === account.id || u.email.toLowerCase() === account.email.toLowerCase()
+      );
       return exists
         ? prev.map((u) =>
-            u.id === verifiedAccount.id
-              ? { ...u, ...verifiedAccount, isVerified: u.isVerified || verifiedAccount.isVerified }
+            u.id === account.id || u.email.toLowerCase() === account.email.toLowerCase()
+              ? { ...u, ...account, isVerified: u.isVerified || account.isVerified }
               : u
           )
-        : [verifiedAccount, ...prev];
+        : [account, ...prev];
     });
-    setCurrentUser(verifiedAccount);
+    setCurrentUser(account);
     setAuthModalOpen(false);
-    setAwaitingEmailVerification(false);
     setPendingActionMessage('');
     setAuthError('');
+    setAuthUsername('');
+    setAuthPassword('');
+    setAuthName('');
+    setAuthEmail('');
     showToast(
       lang === 'th'
         ? isNewReg
-          ? `ยืนยันอีเมลและลงทะเบียนสำเร็จ (${verifiedAccount.name})`
-          : `เข้าสู่ระบบสำเร็จ (${verifiedAccount.name})`
-        : `Verified & signed in as ${verifiedAccount.name}`
+          ? `สมัครสมาชิกสำเร็จ (${account.name})`
+          : `เข้าสู่ระบบสำเร็จ (${account.name})`
+        : isNewReg
+        ? `Registered as ${account.name}`
+        : `Signed in as ${account.name}`
     );
 
     if (supabase) {
       void supabase.from('profiles').upsert({
-        id: verifiedAccount.id,
-        full_name: verifiedAccount.name,
-        username: verifiedAccount.username,
-        email: verifiedAccount.email,
-        role: verifiedAccount.role,
-        category: verifiedAccount.category,
-        bio: verifiedAccount.bio,
-        is_verified: verifiedAccount.isVerified,
+        id: account.id,
+        full_name: account.name,
+        username: account.username,
+        email: account.email,
+        role: account.role,
+        category: account.category,
+        bio: account.bio,
+        is_verified: account.isVerified,
       });
     }
   };
@@ -757,7 +789,7 @@ export default function OnCueHomePage() {
     const cleanUsername = authUsername.trim();
     const cleanPassword = authPassword.trim();
     const cleanName = authName.trim();
-    const cleanEmail = authEmail.trim();
+    const cleanEmail = authEmail.trim().toLowerCase();
 
     if (!cleanUsername || !cleanPassword) {
       setAuthError(
@@ -775,51 +807,66 @@ export default function OnCueHomePage() {
       }
       if (!cleanEmail || !cleanEmail.includes('@')) {
         setAuthError(
-          lang === 'th'
-            ? 'กรุณากรอกอีเมลที่ถูกต้องเพื่อรับลิงก์ยืนยันการลงทะเบียน'
-            : 'Please enter a valid email address for the verification link.'
+          lang === 'th' ? 'กรุณากรอกอีเมลให้ถูกต้อง' : 'Please enter a valid email address.'
         );
         return;
       }
 
-      const duplicateUser = usersList.some(
-        (u) =>
-          u.username.toLowerCase() === cleanUsername.toLowerCase() ||
-          u.email.toLowerCase() === cleanEmail.toLowerCase()
-      );
-      if (duplicateUser) {
+      const duplicateEmail = usersList.some((u) => u.email.toLowerCase() === cleanEmail);
+      if (duplicateEmail) {
         setAuthError(
           lang === 'th'
-            ? 'Username หรืออีเมลนี้ถูกลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบ'
-            : 'This username or email is already registered. Please log in.'
+            ? 'อีเมลนี้ถูกใช้งานแล้ว ห้ามใช้อีเมลซ้ำ กรุณาใช้อีเมลอื่นหรือเข้าสู่ระบบ'
+            : 'This email is already in use. Duplicate emails are not allowed.'
+        );
+        return;
+      }
+
+      const duplicateUsername = usersList.some(
+        (u) => u.username.toLowerCase() === cleanUsername.toLowerCase()
+      );
+      if (duplicateUsername) {
+        setAuthError(
+          lang === 'th'
+            ? 'Username นี้ถูกใช้งานแล้ว กรุณาเปลี่ยน Username'
+            : 'This username is already taken.'
         );
         return;
       }
 
       if (supabase) {
-        const { error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password: cleanPassword,
-          options: {
-            data: {
-              username: cleanUsername,
-              full_name: cleanName,
-            },
-          },
-        });
-        if (error) {
-          setAuthError(error.message);
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('email', cleanEmail)
+          .maybeSingle();
+        if (existingProfile) {
+          setAuthError(
+            lang === 'th'
+              ? 'อีเมลนี้ถูกใช้งานแล้วในระบบ ห้ามใช้อีเมลซ้ำ'
+              : 'This email is already registered in the system.'
+          );
           return;
         }
       }
 
-      setAwaitingEmailVerification(true);
-      setAuthError('');
-      showToast(
-        lang === 'th'
-          ? `ส่งลิงก์ยืนยันการลงทะเบียนไปที่ ${cleanEmail} แล้ว`
-          : `Verification link sent to ${cleanEmail}`
-      );
+      const newAccount: UserAccount = {
+        id: `user-${cleanUsername.toLowerCase()}-${Date.now()}`,
+        name: cleanName,
+        username: cleanUsername,
+        password: cleanPassword,
+        email: cleanEmail,
+        role: 'crew',
+        category: 'sound_en',
+        bio: 'OnCue Member',
+        isBanned: false,
+        isVerified: false,
+        completedJobs: 0,
+        ratingSum: 0,
+        ratingAvg: 0.0,
+      };
+
+      finalizeUserSession(newAccount, true);
       return;
     }
 
@@ -830,47 +877,10 @@ export default function OnCueHomePage() {
     );
 
     if (!matched) {
-      if (supabase && cleanUsername.includes('@')) {
-        const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
-          email: cleanUsername,
-          password: cleanPassword,
-        });
-        if (!signInErr && signInData.user) {
-          const meta = signInData.user.user_metadata ?? {};
-          const syncedAccount: UserAccount = {
-            id: signInData.user.id,
-            name: String(meta.full_name ?? cleanUsername.split('@')[0]),
-            username: String(meta.username ?? cleanUsername.split('@')[0]),
-            password: cleanPassword,
-            email: signInData.user.email ?? cleanUsername,
-            role: 'crew',
-            category: 'sound_en',
-            bio: 'OnCue Member',
-            isBanned: false,
-            isVerified: false,
-            emailVerified: Boolean(signInData.user.email_confirmed_at),
-            completedJobs: 0,
-            ratingSum: 0,
-            ratingAvg: 0.0,
-          };
-          finalizeUserSession(syncedAccount, false);
-          return;
-        }
-      }
-
       setAuthError(
         lang === 'th'
           ? 'ไม่พบบัญชีนี้ในระบบ กรุณาลงทะเบียนก่อนเข้าสู่ระบบ'
           : 'Account not found. Please register before logging in.'
-      );
-      return;
-    }
-
-    if (!matched.emailVerified) {
-      setAuthError(
-        lang === 'th'
-          ? 'บัญชีนี้ยังไม่ได้ยืนยันอีเมล กรุณายืนยันอีเมลให้เรียบร้อยก่อน'
-          : 'Email is not verified yet. Please verify your email first.'
       );
       return;
     }
@@ -906,7 +916,6 @@ export default function OnCueHomePage() {
         bio: 'Administrator',
         isBanned: false,
         isVerified: true,
-        emailVerified: true,
         completedJobs: 0,
         ratingSum: 0,
         ratingAvg: 5.0,
@@ -925,26 +934,6 @@ export default function OnCueHomePage() {
           : 'Invalid admin username or password.'
       );
     }
-  };
-
-  const handleConfirmEmailLinkDone = () => {
-    const newAccount: UserAccount = {
-      id: `user-${authUsername.trim().toLowerCase()}-${Date.now()}`,
-      name: authName.trim() || authUsername.trim(),
-      username: authUsername.trim(),
-      password: authPassword.trim(),
-      email: authEmail.trim(),
-      role: 'crew',
-      category: 'sound_en',
-      bio: 'OnCue Member',
-      isBanned: false,
-      isVerified: false,
-      emailVerified: true,
-      completedJobs: 0,
-      ratingSum: 0,
-      ratingAvg: 0.0,
-    };
-    finalizeUserSession(newAccount, true);
   };
 
   const handleLogout = () => {
@@ -1360,13 +1349,15 @@ export default function OnCueHomePage() {
     }
   };
 
-  // เมื่อกดเลือกวันบนปฏิทิน จะกรองโพสต์ด้านล่างให้เหลือเฉพาะวันที่กด (ถ้าไม่ได้กดวัน จะแสดงทุกวันตามหมวดหมู่)
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
       const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
       if (!matchCategory) return false;
 
-      if (selectedCalendarDate && !isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate)) {
+      if (
+        selectedCalendarDate &&
+        !isDateWithinRange(selectedCalendarDate, post.startDate, post.endDate)
+      ) {
         return false;
       }
 
@@ -2578,7 +2569,6 @@ export default function OnCueHomePage() {
                 onClick={() => {
                   setAuthMode('register');
                   setAuthError('');
-                  setAwaitingEmailVerification(false);
                 }}
                 className={`rounded-lg py-1.5 text-[11px] font-bold ${
                   authMode === 'register' ? 'ruby-neon-btn text-white' : 'text-neutral-400'
@@ -2591,7 +2581,6 @@ export default function OnCueHomePage() {
                 onClick={() => {
                   setAuthMode('login');
                   setAuthError('');
-                  setAwaitingEmailVerification(false);
                 }}
                 className={`rounded-lg py-1.5 text-[11px] font-bold ${
                   authMode === 'login' ? 'ruby-neon-btn text-white' : 'text-neutral-400'
@@ -2601,28 +2590,7 @@ export default function OnCueHomePage() {
               </button>
             </div>
 
-            {awaitingEmailVerification ? (
-              <div className="space-y-3 rounded-xl border border-rose-400/40 bg-[#0A0609] p-3.5 text-center">
-                <p className="text-xs font-bold text-rose-300">
-                  {lang === 'th'
-                    ? 'ส่งลิงก์ยืนยันการลงทะเบียนทางอีเมลแล้ว'
-                    : 'Verification link sent to your email'}
-                </p>
-                <p className="text-[11px] text-neutral-300">{authEmail}</p>
-                <p className="text-[11px] text-neutral-400">
-                  {lang === 'th'
-                    ? 'กรุณากดลิงก์ในอีเมลเพื่อยืนยันการลงทะเบียนก่อนจึงจะผ่านเข้าสู่ระบบได้'
-                    : 'Click the verification link in your email to complete registration.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleConfirmEmailLinkDone}
-                  className="ruby-neon-btn w-full rounded-xl py-2 text-xs font-extrabold text-white"
-                >
-                  {t.verifyEmailBtn}
-                </button>
-              </div>
-            ) : authMode === 'register' ? (
+            {authMode === 'register' ? (
               <div className="space-y-2.5">
                 <div>
                   <label className="block text-xs font-bold text-rose-100">{t.usernameLabel}</label>
@@ -2712,23 +2680,21 @@ export default function OnCueHomePage() {
               </p>
             )}
 
-            {!awaitingEmailVerification && (
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setAuthModalOpen(false)}
-                  className="rounded-xl border border-rose-500/25 bg-[#14090F] px-3.5 py-2 text-xs font-bold text-neutral-300"
-                >
-                  {t.cancel}
-                </button>
-                <button
-                  type="submit"
-                  className="ruby-neon-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white"
-                >
-                  {authMode === 'register' ? t.confirmRegister : t.confirmLogin}
-                </button>
-              </div>
-            )}
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="rounded-xl border border-rose-500/25 bg-[#14090F] px-3.5 py-2 text-xs font-bold text-neutral-300"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="submit"
+                className="ruby-neon-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white"
+              >
+                {authMode === 'register' ? t.confirmRegister : t.confirmLogin}
+              </button>
+            </div>
           </form>
         </div>
       )}
