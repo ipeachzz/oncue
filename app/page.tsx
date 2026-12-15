@@ -821,7 +821,7 @@ export default function OnCueHomePage() {
         : `Signed in as ${account.name}`
     );
 
- if (supabase) {
+    if (supabase) {
       supabase
         .from('profiles')
         .upsert({
@@ -846,6 +846,7 @@ export default function OnCueHomePage() {
           }
         });
     }
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1042,28 +1043,30 @@ export default function OnCueHomePage() {
       )
     );
 
-if (supabase) {
-      const { error } = await supabase.from('profiles').upsert({
-        id: updatedUser.id,
-        full_name: updatedUser.name ?? '',
-        username: updatedUser.username ?? '',
-        email: updatedUser.email ?? '',
-        role: updatedUser.role ?? 'crew',
-        category: updatedUser.category ?? '',
-        rate_info: updatedUser.rateInfo ?? '',
-        bio: updatedUser.bio ?? '',
-        is_verified: Boolean(updatedUser.isVerified),
-      });
-
-      if (error) {
-        console.error('Profile save error:', error.message);
-        showToast(
-          lang === 'th'
-            ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${error.message}`
-            : `Failed to save profile: ${error.message}`
-        );
-        return;
-      }
+    if (supabase) {
+      supabase
+        .from('profiles')
+        .upsert({
+          id: updatedUser.id,
+          full_name: updatedUser.name ?? '',
+          username: updatedUser.username ?? '',
+          email: updatedUser.email ?? '',
+          role: updatedUser.role ?? 'crew',
+          category: updatedUser.category ?? '',
+          rate_info: updatedUser.rateInfo ?? '',
+          bio: updatedUser.bio ?? '',
+          is_verified: Boolean(updatedUser.isVerified),
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error('Profile save error:', error.message);
+            showToast(
+              lang === 'th'
+                ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${error.message}`
+                : `Failed to save profile: ${error.message}`
+            );
+          }
+        });
     }
 
     showToast(lang === 'th' ? 'บันทึกโปรไฟล์เรียบร้อยแล้ว' : 'Profile saved');
@@ -1224,7 +1227,7 @@ if (supabase) {
             ? `${u.name} ได้รับตราสัญลักษณ์ Verified จากแอดมิน`
             : `${u.name} ถูกถอดตราสัญลักษณ์ Verified`
         );
- if (supabase) {
+        if (supabase) {
           supabase
             .from('profiles')
             .update({ is_verified: nextVerified })
