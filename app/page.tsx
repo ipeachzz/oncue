@@ -513,7 +513,6 @@ export default function OnCueHomePage() {
 
   const isAdmin = currentUser?.role === 'admin';
 
-  // ลบโพสต์อัตโนมัติเมื่อจบงานไปแล้วครบ 1 เดือน (30 วัน)
   const purgeExpiredPosts = useCallback(() => {
     const now = Date.now();
     setPosts((prevPosts) => {
@@ -631,19 +630,26 @@ export default function OnCueHomePage() {
       if (mounted && dbPosts && dbPosts.length > 0) {
         const now = Date.now();
         const mapped: JobPost[] = dbPosts
-          .map((row: Record<string, unknown>) => {
+          .map((row: Record<string, unknown>): JobPost => {
             const startStr = String(row.start_date ?? row.event_date ?? '2026-12-20');
             const endStr = String(row.end_date ?? startStr);
             const completedAtMs = row.completed_at
               ? new Date(String(row.completed_at)).getTime()
               : undefined;
+            const resolvedRole: UserRole =
+              row.author_role === 'crew'
+                ? 'crew'
+                : row.author_role === 'admin'
+                ? 'admin'
+                : 'hirer';
+            const resolvedPostType: PostType = row.post_type === 'seek' ? 'seek' : 'hire';
+
             return {
               id: String(row.id ?? ''),
               authorId: String(row.author_id ?? 'user'),
               authorName: String(row.author_name ?? 'OnCue User'),
-              authorRole:
-                row.author_role === 'crew' ? 'crew' : row.author_role === 'admin' ? 'admin' : 'hirer',
-              postType: row.post_type === 'seek' ? 'seek' : 'hire',
+              authorRole: resolvedRole,
+              postType: resolvedPostType,
               category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
                 ? String(row.category)
                 : 'sound_en') as CrewCategoryKey,
@@ -1301,7 +1307,6 @@ export default function OnCueHomePage() {
     }
   };
 
-  // โพสต์ในวันที่กดเลือกบนปฏิทิน (สำหรับดูเฉพาะวันนั้นๆ โดยไม่บังคับฟีดหลัก)
   const postsOnSelectedCalendarDate = useMemo(() => {
     if (!selectedCalendarDate) return [];
     return posts.filter((post) => {
@@ -1310,7 +1315,6 @@ export default function OnCueHomePage() {
     });
   }, [posts, selectedCalendarDate, selectedCategory]);
 
-  // รายการโพสต์หลัก: กรองตามหมวดหมู่และสถานะเสมอ (ไม่เชื่อมต่อกับการเลือกวันในปฏิทิน)
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
       const matchCategory = selectedCategory === 'all' || post.category === selectedCategory;
