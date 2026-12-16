@@ -691,15 +691,27 @@ export default function FiewTanHomePage() {
 
       if (matched) {
         const anyMatched = matched as unknown as Record<string, unknown>;
-        const resolvedAvatar =
-          typeof matched.avatarUrl === 'string' && matched.avatarUrl
-            ? matched.avatarUrl
-            : typeof anyMatched.avatar_url === 'string'
-            ? anyMatched.avatar_url
-            : '';
+        const rawBioImgs = Array.isArray(matched.bioImages)
+          ? matched.bioImages
+          : Array.isArray(anyMatched.bio_images)
+          ? (anyMatched.bio_images as string[])
+          : ['', '', ''];
+        const cleanedBio: [string, string, string] = [
+          String(rawBioImgs[0] ?? ''),
+          String(rawBioImgs[1] ?? ''),
+          String(rawBioImgs[2] ?? ''),
+        ];
+        const uploadedAvatar =
+          (typeof matched.avatarUrl === 'string' && matched.avatarUrl.trim()) ||
+          (typeof anyMatched.avatar_url === 'string' && String(anyMatched.avatar_url).trim()) ||
+          (currentUser && matched.id === currentUser.id && profileAvatarUrl.trim()) ||
+          cleanedBio.find((img) => Boolean(img.trim())) ||
+          '';
+
         setViewingPublicUser({
           ...matched,
-          avatarUrl: resolvedAvatar,
+          avatarUrl: uploadedAvatar,
+          bioImages: cleanedBio,
         });
         return;
       }
@@ -725,7 +737,7 @@ export default function FiewTanHomePage() {
         bioImages: ['', '', ''],
       });
     },
-    [currentUser, usersList]
+    [currentUser, usersList, profileAvatarUrl]
   );
 
   const VerifiedName = useCallback(
@@ -3490,15 +3502,16 @@ return () => {
                   <div className="mt-3 space-y-2.5">
                     <div className="flex items-center gap-3">
                       <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
-                        <img
-                          src={viewingAdminUser.avatarUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%231c0d14'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23fb7185' fill-opacity='0.85'/%3E%3Cpath d='M24 112c6-22 22-34 40-34s34 12 40 34' fill='%23fb7185' fill-opacity='0.85'/%3E%3C/svg%3E"}
-                          alt={viewingAdminUser.name}
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%231c0d14'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23fb7185' fill-opacity='0.85'/%3E%3Cpath d='M24 112c6-22 22-34 40-34s34 12 40 34' fill='%23fb7185' fill-opacity='0.85'/%3E%3C/svg%3E";
-                          }}
-                          className="h-full w-full object-cover"
-                        />
+                        {viewingAdminUser.avatarUrl ? (
+                          <img
+                            src={viewingAdminUser.avatarUrl}
+                            alt={viewingAdminUser.name}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : null}
                       </div>
                     </div>
 
@@ -3508,15 +3521,16 @@ return () => {
             <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
               <div className="flex items-center gap-3">
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-rose-400/50 bg-[#14090F]">
-                  <img
-                    src={viewingPublicUser.avatarUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%231c0d14'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23fb7185' fill-opacity='0.85'/%3E%3Cpath d='M24 112c6-22 22-34 40-34s34 12 40 34' fill='%23fb7185' fill-opacity='0.85'/%3E%3C/svg%3E"}
-                    alt={viewingPublicUser.name}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='64' fill='%231c0d14'/%3E%3Ccircle cx='64' cy='48' r='22' fill='%23fb7185' fill-opacity='0.85'/%3E%3Cpath d='M24 112c6-22 22-34 40-34s34 12 40 34' fill='%23fb7185' fill-opacity='0.85'/%3E%3C/svg%3E";
-                    }}
-                    className="h-full w-full object-cover"
-                  />
+                  {viewingPublicUser.avatarUrl ? (
+                    <img
+                      src={viewingPublicUser.avatarUrl}
+                      alt={viewingPublicUser.name}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
                 </div>
                 <div>
                   <h3 className="text-sm font-extrabold text-white">
