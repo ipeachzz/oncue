@@ -1916,11 +1916,6 @@ return () => {
                   <span className="max-w-[115px] truncate">
                     <VerifiedName userId={currentUser.id} name={isAdmin ? 'Admin' : currentUser.name} />
                   </span>
-                  {unreadCount > 0 && (
-                    <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white">
-                      {unreadCount}
-                    </span>
-                  )}
                 </button>
               ) : (
                 <button
