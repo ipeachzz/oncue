@@ -314,33 +314,10 @@ const UI_COPY = {
 } as const;
 
 const INITIAL_USERS: UserAccount[] = [
-  {
-    id: 'user-lightlab',
-    name: 'LightLab Production',
-    username: 'lightlab',
-    email: 'lightlab@oncue.app',
-    role: 'hirer',
-    category: 'lighting',
-    rateInfo: 'ผู้จ้างงาน Lighting & Stage Show',
-    bio: 'ผู้จ้างงาน Lighting Operator และทีมไฟโชว์',
-    isBanned: false,
-    isVerified: false,
-    completedJobs: 2,
-    ratingSum: 9.0,
-    ratingAvg: 4.5,
-  },
 ];
 
 
 const INITIAL_CHATS: ChatMessage[] = [
-  {
-    id: 'chat-3',
-    threadUserId: 'user-lightlab',
-    senderName: 'LightLab Production',
-    senderRole: 'hirer',
-    text: 'ต้องการทีม Lighting เพิ่มอีก 1 คิวหน้างานครับ',
-    sentAt: '12:40',
-  },
 ];
 const EXTRA_CATEGORY_LABELS: Record<string, string> = {
   singer: 'นักร้อง',
@@ -613,7 +590,7 @@ export default function FiewTanHomePage() {
   const [adminCategory, setAdminCategory] = useState<AdminSubCategory>('posts');
   const [viewingAdminUser, setViewingAdminUser] = useState<UserAccount | null>(null);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<UserAccount | null>(null);
-  const [selectedChatUserId, setSelectedChatUserId] = useState<string>(INITIAL_USERS[0].id);
+  const [selectedChatUserId, setSelectedChatUserId] = useState<string>(INITIAL_USERS[0]?.id ?? "");
   const [adminReplyText, setAdminReplyText] = useState('');
 
   const [newPostType, setNewPostType] = useState<PostType>('hire');
