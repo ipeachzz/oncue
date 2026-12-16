@@ -684,27 +684,31 @@ export default function FiewTanHomePage() {
 
   const handleOpenUserProfile = useCallback(
     (userId?: string, fallbackName?: string, fallbackRole: UserRole = 'crew', fallbackCategory: CrewCategoryKey = 'sound_en') => {
-      if (userId && currentUser && currentUser.id === userId) {
-        setViewingPublicUser(currentUser);
+      const matched =
+        (userId && currentUser?.id === userId ? currentUser : undefined) ||
+        (userId ? usersList.find((u) => u.id === userId) : undefined) ||
+        (fallbackName ? usersList.find((u) => u.name.toLowerCase() === fallbackName.toLowerCase()) : undefined);
+
+      if (matched) {
+        const anyMatched = matched as unknown as Record<string, unknown>;
+        const resolvedAvatar =
+          typeof matched.avatarUrl === 'string' && matched.avatarUrl
+            ? matched.avatarUrl
+            : typeof anyMatched.avatar_url === 'string'
+            ? anyMatched.avatar_url
+            : '';
+        setViewingPublicUser({
+          ...matched,
+          avatarUrl: resolvedAvatar,
+        });
         return;
       }
-      const byId = userId ? usersList.find((u) => u.id === userId) : undefined;
-      if (byId) {
-        setViewingPublicUser(byId);
-        return;
-      }
-      if (fallbackName) {
-        const byName = usersList.find((u) => u.name.toLowerCase() === fallbackName.toLowerCase());
-        if (byName) {
-          setViewingPublicUser(byName);
-          return;
-        }
-      }
-      const cleanName = (fallbackName || 'สมาชิก oncue').trim();
-      const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'member';
+
+      const display = (fallbackName || 'สมาชิก oncue').trim();
+      const slug = display.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'member';
       setViewingPublicUser({
-        id: userId || `preview-${slug}`,
-        name: cleanName,
+        id: userId || `user-${slug}`,
+        name: display,
         username: slug,
         email: '',
         role: fallbackRole,
@@ -3484,13 +3488,21 @@ return () => {
                   </div>
       
                   <div className="mt-3 space-y-2.5">
-                    {viewingAdminUser.avatarUrl && (
-                      <img
-                        src={viewingAdminUser.avatarUrl}
-                        alt={viewingAdminUser.name}
-                        className="h-20 w-20 rounded-2xl border border-rose-500/30 object-cover"
-                      />
-                    )}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
+                        {viewingAdminUser.avatarUrl ? (
+                          <img
+                            src={viewingAdminUser.avatarUrl}
+                            alt={viewingAdminUser.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-lg font-black text-rose-300">
+                            {(viewingAdminUser.name || 'U').trim().slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
       {viewingPublicUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
