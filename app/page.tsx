@@ -3564,44 +3564,167 @@ return () => {
       />
     
 
-      {viewingAdminUser && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-                <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-rose-500/35 bg-[#120A10] p-4 text-xs text-white shadow-2xl">
-                  <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-white">
-                        {lang === 'th' ? 'รายละเอียดโปรไฟล์ผู้ใช้' : 'User Profile Details'}
-                      </h3>
-                      <p className="mt-0.5 text-[11px] text-neutral-400">
-                        @{viewingAdminUser.username} · {viewingAdminUser.email}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setViewingAdminUser(null)}
-                      className="rounded-lg border border-rose-500/30 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/15"
-                    >
-                      {lang === 'th' ? 'ปิด' : 'Close'}
-                    </button>
-                  </div>
-      
-                  <div className="mt-3 space-y-2.5">
-                    <div className="flex items-center gap-3">
-                      {pickUploadedImage(viewingAdminUser, viewingAdminUser.id) ? (
-                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
-                          <img
-                            src={pickUploadedImage(viewingAdminUser, viewingAdminUser.id)}
-                            alt={viewingAdminUser.name}
-                            onError={(e) => {
-                              console.warn('รูปโปรไฟล์แอดมินโหลดไม่ได้:', e.currentTarget.src.slice(0, 80));
-                              console.log('avatar src failed:', e.currentTarget.src.slice(0, 120));
-                            }}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ) : null}
-                    </div>
+      {viewingAdminUser && (() => {
+        const matchedFromList = usersList.find(
+          (u) =>
+            String(u.id) === String(viewingAdminUser.id) ||
+            (viewingAdminUser.email &&
+              u.email.toLowerCase() === viewingAdminUser.email.toLowerCase())
+        );
+        const isCurrent =
+          currentUser &&
+          (String(currentUser.id) === String(viewingAdminUser.id) ||
+            (viewingAdminUser.email &&
+              currentUser.email.toLowerCase() === viewingAdminUser.email.toLowerCase()));
 
+        const resolvedAdminUser = {
+          ...viewingAdminUser,
+          ...(matchedFromList || {}),
+          ...(isCurrent
+            ? {
+                name: profileName.trim() || currentUser.name,
+                category: (profileCategories[0] ||
+                  currentUser.category ||
+                  'sound_en') as CrewCategoryKey,
+                categories:
+                  profileCategories.length > 0 ? profileCategories : currentUser.categories,
+                rateInfo: profileRateInfo.trim() || currentUser.rateInfo,
+                bio: profileBio.trim() || currentUser.bio,
+                avatarUrl: profileAvatarUrl || currentUser.avatarUrl,
+                bioImages: [
+                  profileBioImages[0] || currentUser.bioImages?.[0] || '',
+                  profileBioImages[1] || currentUser.bioImages?.[1] || '',
+                  profileBioImages[2] || currentUser.bioImages?.[2] || '',
+                ] as [string, string, string],
+              }
+            : {}),
+        };
+
+        const adminAvatarSrc =
+          pickUploadedImage(resolvedAdminUser, resolvedAdminUser.id) ||
+          (Array.isArray(resolvedAdminUser.bioImages)
+            ? resolvedAdminUser.bioImages.find(
+                (img) => typeof img === 'string' && img.trim().length > 0
+              ) || ''
+            : '');
+
+        const adminBioList = Array.isArray(resolvedAdminUser.bioImages)
+          ? resolvedAdminUser.bioImages.filter(
+              (img): img is string => typeof img === 'string' && img.trim().length > 0
+            )
+          : [];
+
+        const adminCategories =
+          Array.isArray(resolvedAdminUser.categories) && resolvedAdminUser.categories.length > 0
+            ? resolvedAdminUser.categories
+            : [String(resolvedAdminUser.category || 'sound_en')];
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+            <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-rose-500/35 bg-[#120A10] p-4 text-xs text-white shadow-2xl">
+              <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
+                <div className="flex items-center gap-3">
+                  {adminAvatarSrc ? (
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
+                      <img
+                        src={adminAvatarSrc}
+                        alt={resolvedAdminUser.name}
+                        onError={(e) => {
+                          console.warn(
+                            'รูปโปรไฟล์แอดมินโหลดไม่ได้:',
+                            e.currentTarget.src.slice(0, 80)
+                          );
+                          console.log('avatar src failed:', e.currentTarget.src.slice(0, 120));
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">
+                      {lang === 'th' ? 'รายละเอียดโปรไฟล์ผู้ใช้' : 'User Profile Details'}
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-neutral-400">
+                      @{resolvedAdminUser.username} · {resolvedAdminUser.email}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewingAdminUser(null)}
+                  className="rounded-lg border border-rose-500/30 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/15"
+                >
+                  {lang === 'th' ? 'ปิด' : 'Close'}
+                </button>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                <div>
+                  <span className="text-[11px] text-neutral-400">
+                    {lang === 'th' ? 'ชื่อบนระบบ:' : 'Display Name:'}{' '}
+                  </span>
+                  <span className="font-bold text-white">{resolvedAdminUser.name}</span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-neutral-400">
+                    {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
+                  </span>
+                  <span className="font-semibold text-white">{resolvedAdminUser.role}</span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-neutral-400">
+                    {lang === 'th' ? 'ตำแหน่ง / หมวดหมู่:' : 'Categories:'}{' '}
+                  </span>
+                  <span className="font-semibold text-white">
+                    {adminCategories.map((c) => getCategoryLabel(c as CrewCategoryKey)).join(', ')}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-neutral-400">
+                    {lang === 'th' ? 'เรตค่าตัว / ประสบการณ์:' : 'Rate / Experience:'}{' '}
+                  </span>
+                  <span className="font-semibold text-white">
+                    {resolvedAdminUser.rateInfo || (lang === 'th' ? 'ตกลงหน้างาน' : 'Negotiable')}
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-[11px] text-neutral-400">
+                    {lang === 'th' ? 'รายละเอียดโปรไฟล์ / ผลงาน (Bio):' : 'Bio:'}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line rounded-xl border border-rose-500/15 bg-[#0A0508] p-2.5 text-[11px] text-rose-50">
+                    {resolvedAdminUser.bio || '-'}
+                  </p>
+                </div>
+
+                {adminBioList.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 text-[11px] text-neutral-400">
+                      {lang === 'th' ? 'รูปภาพประกอบใน Bio:' : 'Bio Gallery:'}
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {adminBioList.map((imgSrc, idx) => (
+                        <img
+                          key={idx}
+                          src={imgSrc}
+                          alt={`Bio ${idx + 1}`}
+                          onError={(e) => {
+                            console.warn('รูป bio แอดมินโหลดไม่ได้:', e.currentTarget.src.slice(0, 80));
+                          }}
+                          className="h-20 w-full rounded-xl border border-rose-500/25 object-cover"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {viewingPublicUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-rose-500/35 bg-[#120A10] p-4 text-xs text-white shadow-2xl">
@@ -3693,96 +3816,6 @@ return () => {
           </div>
         </div>
       )}
-                    <div>
-                      <span className="text-[11px] text-neutral-400">
-                        {lang === 'th' ? 'ชื่อบนระบบ:' : 'Display Name:'}{' '}
-                      </span>
-                      <span className="font-bold text-white">{viewingAdminUser.name}</span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-neutral-400">
-                        {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
-                      </span>
-
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-neutral-400">
-                        {lang === 'th' ? 'ตำแหน่ง / หมวดหมู่:' : 'Categories:'}{' '}
-                      </span>
-                      <span className="font-semibold text-white">
-                        {(Array.isArray(viewingAdminUser.categories) && viewingAdminUser.categories.length > 0
-                          ? viewingAdminUser.categories
-                          : [String(viewingAdminUser.category || 'sound_en')]
-                        )
-                          .map((c) => getCategoryLabel(c as CrewCategoryKey))
-                          .join(', ')}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-neutral-400">
-                        {lang === 'th' ? 'เรตค่าตัว / ประสบการณ์:' : 'Rate / Experience:'}{' '}
-                      </span>
-                      <span className="font-semibold text-white">{viewingAdminUser.rateInfo || '-'}</span>
-                    </div>
-                    <div>
-                      <p className="text-[11px] text-neutral-400">
-                        {lang === 'th' ? 'รายละเอียดโปรไฟล์ / ผลงาน (Bio):' : 'Bio:'}
-                      </p>
-                      <p className="mt-1 whitespace-pre-line rounded-xl border border-rose-500/15 bg-[#0A0508] p-2.5 text-[11px] text-rose-50">
-                        {viewingAdminUser.bio || '-'}
-                      </p>
-                    </div>
-                    {Array.isArray(viewingAdminUser.bioImages) && viewingAdminUser.bioImages.some(Boolean) && (
-                      <div>
-                        <p className="mb-1.5 text-[11px] text-neutral-400">
-                          {lang === 'th' ? 'รูปภาพประกอบใน Bio:' : 'Bio Gallery:'}
-                        </p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {viewingAdminUser.bioImages.map((imgSrc, idx) =>
-                            imgSrc ? (
-                              <img
-                                key={idx}
-                                src={imgSrc}
-                                alt={`Bio ${idx + 1}`}
-                                className="h-20 w-full rounded-xl border border-rose-500/20 object-cover"
-                              />
-                            ) : (
-                              <div
-                                key={idx}
-                                className="flex h-20 items-center justify-center rounded-xl border border-dashed border-rose-500/20 text-[10px] text-neutral-500"
-                              >
-                                -
-                              </div>
-                            )
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-      
-                  <div className="mt-4 flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const target = viewingAdminUser;
-                        setViewingAdminUser(null);
-                        setPendingDeleteUser(target);
-                      }}
-                      className="rounded-xl border border-red-500/40 bg-red-950/60 px-3 py-1.5 text-[11px] font-bold text-red-200 hover:bg-red-900/70"
-                    >
-                      {lang === 'th' ? 'ลบแอคเค้านี้' : 'Delete Account'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewingAdminUser(null)}
-                      className="ruby-neon-btn rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
-                    >
-                      {lang === 'th' ? 'ตกลง' : 'Done'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
       
             {pendingDeleteUser && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
