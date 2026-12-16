@@ -893,6 +893,17 @@ export default function FiewTanHomePage() {
               completedJobs: existing?.completedJobs ?? 0,
               ratingSum: existing?.ratingSum ?? 0,
               ratingAvg: existing?.ratingAvg ?? 0.0,
+              avatarUrl:
+                typeof row.avatar_url === 'string' && row.avatar_url.trim()
+                  ? row.avatar_url.trim()
+                  : existing?.avatarUrl || '',
+              bioImages: Array.isArray(row.bio_images)
+                ? [
+                    String((row.bio_images as unknown[])[0] ?? existing?.bioImages?.[0] ?? ''),
+                    String((row.bio_images as unknown[])[1] ?? existing?.bioImages?.[1] ?? ''),
+                    String((row.bio_images as unknown[])[2] ?? existing?.bioImages?.[2] ?? ''),
+                  ]
+                : existing?.bioImages || ['', '', ''],
             });
           });
           return Array.from(byEmail.values());
