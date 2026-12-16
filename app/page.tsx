@@ -3767,12 +3767,6 @@ return () => {
                     <span className="font-bold text-white">{resolvedAdminUser.name}</span>
                   </div>
 
-                  <div>
-                    <span className="text-[11px] text-neutral-400">
-                      {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
-                    </span>
-                    <span className="font-semibold text-white">{resolvedAdminUser.role}</span>
-                  </div>
 
                   <div>
                     <span className="text-[11px] text-neutral-400">
@@ -3861,12 +3855,6 @@ return () => {
             </div>
 
             <div className="mt-3 space-y-2.5">
-              <div>
-                <span className="text-[11px] text-neutral-400">
-                  {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
-                </span>
-                <span className="font-semibold text-white">{viewingPublicUser.role}</span>
-              </div>
               <div>
                 <span className="text-[11px] text-neutral-400">
                   {lang === 'th' ? 'ตำแหน่ง / หมวดหมู่:' : 'Categories:'}{' '}
