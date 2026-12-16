@@ -1295,9 +1295,14 @@ return () => {
     showToast(lang === 'th' ? 'ออกจากระบบแล้ว' : 'Logged out');
   };
 
-  const handleSaveProfile = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!currentUser) return;
+
+    if (!isEditingProfile) {
+      setIsEditingProfile(true);
+      return;
+    }
 
     const cleanName = profileName.trim() || currentUser.name;
     const cleanCategories =
@@ -1314,44 +1319,27 @@ return () => {
       typeof profileBioImages[2] === 'string' ? profileBioImages[2].trim() : '',
     ];
 
-    // 1. ลบโปรไฟล์เก่าและ draft เก่าออกจาก localStorage ทั้งหมด
-    try {
-      window.localStorage.removeItem('feeltan_profile_draft');
-      window.localStorage.removeItem('feeltan_current_user');
-    } catch {}
-
-    // 2. สร้างโปรไฟล์ใหม่ทั้งหมด (ไม่เหลือค่า bio / รูปเก่าที่ลบออก)
-    const freshAccount: UserAccount = {
-      id: currentUser.id,
+    const updatedUser: UserAccount = {
+      ...currentUser,
       name: cleanName,
-      username: currentUser.username,
-      password: currentUser.password,
-      email: currentUser.email,
-      role: currentUser.role,
       category: primaryCategory,
       categories: cleanCategories,
       rateInfo: cleanRate,
       bio: cleanBio,
-      isBanned: currentUser.isBanned,
-      isVerified: currentUser.isVerified,
-      completedJobs: currentUser.completedJobs,
-      ratingSum: currentUser.ratingSum,
-      ratingAvg: currentUser.ratingAvg,
       avatarUrl: cleanAvatar,
       bioImages: cleanBioImages,
     };
 
-    setCurrentUser(freshAccount);
-    safeSetStorage('feeltan_current_user', JSON.stringify(freshAccount));
+    setCurrentUser(updatedUser);
+    safeSetStorage('oncue_current_user', JSON.stringify(updatedUser));
 
-    // ลบรายการโปรไฟล์เก่าของ user คนนี้ออกจาก usersList แล้วใส่โปรไฟล์ใหม่แทนที่
     setUsersList((prev) => {
-      const withoutOld = prev.filter(
-        (u) =>
-          String(u.id) !== String(currentUser.id) &&
-          (!currentUser.email || u.email.toLowerCase() !== currentUser.email.toLowerCase())
-      );
-      const nextList = [freshAccount, ...withoutOld];
+      const nextList = prev.map((u) => {
+        const sameUser =
+          String(u.id) === String(currentUser.id) ||
+          (currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase());
+        return sameUser ? { ...u, ...updatedUser } : u;
+      });
       safeSetStorage('feeltan_users_list', JSON.stringify(nextList));
       return nextList;
     });
@@ -1365,54 +1353,47 @@ return () => {
     );
 
     if (viewingAdminUser && String(viewingAdminUser.id) === String(currentUser.id)) {
-      setViewingAdminUser(freshAccount);
+      setViewingAdminUser(updatedUser);
     }
     if (viewingPublicUser && String(viewingPublicUser.id) === String(currentUser.id)) {
-      setViewingPublicUser(freshAccount);
+      setViewingPublicUser(updatedUser);
     }
 
-    // 3. ลบแถวโปรไฟล์เก่าบน Supabase แล้วเขียนโปรไฟล์ใหม่ชุดเดียวขึ้นออนไลน์ทันที
     if (supabase) {
       const uuidVal = toValidUuid(String(currentUser.id ?? ''));
       const normalizedEmail = String(currentUser.email ?? '').trim().toLowerCase();
+      const { error } = await supabase.from('profiles').upsert(
+        {
+          id: uuidVal,
+          email: normalizedEmail,
+          username: currentUser.username,
+          full_name: cleanName,
+          role: currentUser.role,
+          category: primaryCategory,
+          categories: cleanCategories,
+          rate_info: cleanRate,
+          bio: cleanBio,
+          avatar_url: cleanAvatar,
+          bio_images: cleanBioImages,
+          is_verified: Boolean(currentUser.isVerified),
+        },
+        { onConflict: 'id' }
+      );
 
-      if (normalizedEmail) {
-        await supabase.from('profiles').delete().eq('email', normalizedEmail);
-      } else {
-        await supabase.from('profiles').delete().eq('id', uuidVal);
-      }
-
-      const freshRow: Record<string, unknown> = {
-        id: uuidVal,
-        email: normalizedEmail,
-        username: currentUser.username,
-        full_name: cleanName,
-        role: currentUser.role,
-        category: primaryCategory,
-        categories: cleanCategories,
-        rate_info: cleanRate,
-        bio: cleanBio,
-        avatar_url: cleanAvatar,
-        bio_images: cleanBioImages,
-        is_verified: Boolean(currentUser.isVerified),
-      };
-
-      const { error } = await supabase.from('profiles').upsert(freshRow, { onConflict: 'id' });
       if (error) {
-        console.error('Supabase replace profile failed:', error);
+        console.error('Save profile error:', error.message);
         showToast(
           lang === 'th'
-            ? 'ลบโปรไฟล์เก่าแล้ว แต่บันทึกโปรไฟล์ใหม่ขึ้นออนไลน์ไม่สำเร็จ: ' + error.message
-            : 'Replaced locally, but online sync failed: ' + error.message
+            ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${error.message}`
+            : `Failed to save profile: ${error.message}`
         );
         return;
       }
     }
 
+    setIsEditingProfile(false);
     showToast(
-      lang === 'th'
-        ? 'ลบโปรไฟล์เก่าและอัปเดตโปรไฟล์ใหม่ขึ้นออนไลน์เรียบร้อยแล้ว'
-        : 'Old profile removed and new profile synced online'
+      lang === 'th' ? 'บันทึกโปรไฟล์เรียบร้อยแล้ว' : 'Profile saved'
     );
   };
 
