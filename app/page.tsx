@@ -698,12 +698,25 @@ export default function FiewTanHomePage() {
   const pickUploadedImage = useCallback(
     (sourceObj: unknown, fallbackId?: string): string => {
       const obj = (sourceObj && typeof sourceObj === 'object' ? sourceObj : {}) as Record<string, unknown>;
-      const targetId = String(obj.id ?? fallbackId ?? '');
-      const fromUsersList = targetId ? usersList.find((u) => u.id === targetId) : undefined;
+      const targetId = String(obj.id ?? fallbackId ?? '').trim();
+      const targetName = String(obj.name ?? '').trim().toLowerCase();
+      const targetUsername = String(obj.username ?? '').trim().toLowerCase();
+
+      const fromUsersList =
+        (targetId ? usersList.find((u) => String(u.id).trim() === targetId) : undefined) ||
+        (targetUsername ? usersList.find((u) => String(u.username || '').trim().toLowerCase() === targetUsername) : undefined) ||
+        (targetName ? usersList.find((u) => String(u.name || '').trim().toLowerCase() === targetName) : undefined);
+
       const listObj = (fromUsersList && typeof fromUsersList === 'object' ? fromUsersList : {}) as Record<string, unknown>;
 
+      const isSameAsCurrent = Boolean(
+        currentUser &&
+          ((targetId && String(currentUser.id).trim() === targetId) ||
+            (targetName && String(currentUser.name || '').trim().toLowerCase() === targetName))
+      );
+
       let draftAvatar = '';
-      if (typeof window !== 'undefined' && currentUser && targetId && currentUser.id === targetId) {
+      if (typeof window !== 'undefined' && isSameAsCurrent) {
         try {
           const rawDraft = window.localStorage.getItem('feeltan_profile_draft');
           if (rawDraft) {
@@ -720,16 +733,16 @@ export default function FiewTanHomePage() {
         ...(Array.isArray(obj.bio_images) ? obj.bio_images : []),
         ...(Array.isArray(listObj.bioImages) ? listObj.bioImages : []),
         ...(Array.isArray(listObj.bio_images) ? listObj.bio_images : []),
-        ...(currentUser && targetId && currentUser.id === targetId ? profileBioImages : []),
+        ...(isSameAsCurrent ? profileBioImages : []),
       ];
 
       const candidates: unknown[] = [
-        currentUser && targetId && currentUser.id === targetId ? profileAvatarUrl : '',
+        isSameAsCurrent ? profileAvatarUrl : '',
         obj.avatarUrl,
         obj.avatar_url,
         listObj.avatarUrl,
         listObj.avatar_url,
-        currentUser && targetId && currentUser.id === targetId ? currentUser.avatarUrl : '',
+        isSameAsCurrent ? currentUser?.avatarUrl : '',
         draftAvatar,
         ...galleryCandidates,
       ];
@@ -3570,8 +3583,7 @@ return () => {
                             alt={viewingAdminUser.name}
                             onError={(e) => {
                               console.warn('รูปโปรไฟล์แอดมินโหลดไม่ได้:', e.currentTarget.src.slice(0, 80));
-                              const wrapper = e.currentTarget.parentElement;
-                              if (wrapper) wrapper.style.display = 'none';
+                              console.log('avatar src failed:', e.currentTarget.src.slice(0, 120));
                             }}
                             className="h-full w-full object-cover"
                           />
@@ -3591,8 +3603,7 @@ return () => {
                       alt={viewingPublicUser.name}
                       onError={(e) => {
                         console.warn('รูปโปรไฟล์สาธารณะโหลดไม่ได้:', e.currentTarget.src.slice(0, 80));
-                        const wrapper = e.currentTarget.parentElement;
-                        if (wrapper) wrapper.style.display = 'none';
+                        console.log('avatar src failed:', e.currentTarget.src.slice(0, 120));
                       }}
                       className="h-full w-full object-cover"
                     />
