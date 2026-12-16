@@ -1295,91 +1295,106 @@ return () => {
     showToast(lang === 'th' ? 'ออกจากระบบแล้ว' : 'Logged out');
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveProfile = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!currentUser) return;
 
-    if (!isEditingProfile) {
-      setIsEditingProfile(true);
-      showToast(lang === 'th' ? 'ปลดล็อกโหมดแก้ไขโปรไฟล์แล้ว' : 'Profile editing unlocked');
-      return;
-    }
-
-    const cleanName = profileName.trim();
-    if (!cleanName) {
-      showToast(lang === 'th' ? 'กรุณากรอกชื่อบนระบบ' : 'Please enter display name.');
-      return;
-    }
-
-    const nextRate = profileRateInfo.trim() || (lang === 'th' ? 'ตกลงหน้างาน' : 'Negotiable');
-    const nextBio = profileBio.trim() || 'ฟิวแทน Member';
-    const nextCategories = profileCategories.length > 0 ? profileCategories : [String(profileCategory || 'sound_en')];
-    const primaryCategory = (nextCategories[0] || 'sound_en') as CrewCategoryKey;
-    const cleanedBioImages: [string, string, string] = [
-      profileBioImages[0] || '',
-      profileBioImages[1] || '',
-      profileBioImages[2] || '',
+    const cleanName = profileName.trim() || currentUser.name;
+    const cleanCategories =
+      Array.isArray(profileCategories) && profileCategories.length > 0
+        ? Array.from(new Set(profileCategories.filter(Boolean)))
+        : [String(profileCategory || currentUser.category || 'sound_en')];
+    const primaryCategory = (cleanCategories[0] || 'sound_en') as CrewCategoryKey;
+    const cleanRate = profileRateInfo.trim();
+    const cleanBio = profileBio.trim();
+    const cleanAvatar = typeof profileAvatarUrl === 'string' ? profileAvatarUrl.trim() : '';
+    const cleanBioImages: [string, string, string] = [
+      typeof profileBioImages[0] === 'string' ? profileBioImages[0].trim() : '',
+      typeof profileBioImages[1] === 'string' ? profileBioImages[1].trim() : '',
+      typeof profileBioImages[2] === 'string' ? profileBioImages[2].trim() : '',
     ];
 
-    const updatedUser = {
+    // 1. ล้าง draft เก่าออกทันทีเพื่อไม่ให้ค่าเก่ากลับมาทับ
+    try {
+      window.localStorage.removeItem('feeltan_profile_draft');
+    } catch {}
+
+    // 2. สร้างออบเจกต์ผู้ใช้ชุดใหม่ทับของเดิมทั้งหมด
+    const updatedAccount: UserAccount = {
       ...currentUser,
       name: cleanName,
       category: primaryCategory,
-      categories: nextCategories,
-      avatarUrl: profileAvatarUrl,
-      bioImages: cleanedBioImages,
-      rateInfo: nextRate,
-      bio: nextBio,
-    } as UserAccount;
+      categories: cleanCategories,
+      rateInfo: cleanRate,
+      bio: cleanBio,
+      avatarUrl: cleanAvatar,
+      bioImages: cleanBioImages,
+    };
 
-    setCurrentUser(updatedUser);
-    setUsersList((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+    setCurrentUser(updatedAccount);
+    safeSetStorage('feeltan_current_user', JSON.stringify(updatedAccount));
 
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.crewId === updatedUser.id
-          ? {
-              ...b,
-              crewName: updatedUser.name,
-              crewCategory: updatedUser.category,
-              crewRateInfo: updatedUser.rateInfo,
-              crewBio: updatedUser.bio,
-            }
-          : b
+    setUsersList((prev) => {
+      const nextList = prev.map((u) => {
+        const isTarget =
+          String(u.id) === String(currentUser.id) ||
+          (currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase());
+        return isTarget ? updatedAccount : u;
+      });
+      safeSetStorage('feeltan_users_list', JSON.stringify(nextList));
+      return nextList;
+    });
+
+    // อัปเดตชื่อผู้โพสต์ในโพสต์ของ user คนนี้ให้ตรงกับโปรไฟล์ใหม่
+    setPosts((prev) =>
+      prev.map((p) =>
+        String(p.authorId) === String(currentUser.id)
+          ? { ...p, authorName: cleanName }
+          : p
       )
     );
 
-    if (supabase) {
-      supabase
-        .from('profiles')
-        .upsert({
-          id: toValidUuid(String(updatedUser.id ?? "")),
-          full_name: updatedUser.name ?? '',
-          username: updatedUser.username ?? '',
-          email: updatedUser.email ?? '',
-          role: updatedUser.role ?? 'crew',
-          category: updatedUser.category ?? '',
-          categories: updatedUser.categories ?? [],
-          avatar_url: updatedUser.avatarUrl ?? '',
-          bio_images: updatedUser.bioImages ?? ['', '', ''],
-          rate_info: updatedUser.rateInfo ?? '',
-          bio: updatedUser.bio ?? '',
-          is_verified: Boolean(updatedUser.isVerified),
-        })
-        .then(({ error }) => {
-          if (error) {
-            console.error('Profile save error:', error.message);
-            showToast(
-              lang === 'th'
-                ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${error.message}`
-                : `Failed to save profile: ${error.message}`
-            );
-          }
-        });
+    if (viewingAdminUser && String(viewingAdminUser.id) === String(currentUser.id)) {
+      setViewingAdminUser(updatedAccount);
+    }
+    if (viewingPublicUser && String(viewingPublicUser.id) === String(currentUser.id)) {
+      setViewingPublicUser(updatedAccount);
     }
 
-    setIsEditingProfile(false);
-    showToast(lang === 'th' ? 'บันทึกโปรไฟล์เรียบร้อยแล้ว' : 'Profile saved');
+    // 3. เขียนทับข้อมูลใหม่ทั้งหมดขึ้น Supabase (profiles) ทันที
+    if (supabase) {
+      const payload: Record<string, unknown> = {
+        full_name: cleanName,
+        category: primaryCategory,
+        categories: cleanCategories,
+        rate_info: cleanRate,
+        bio: cleanBio,
+        avatar_url: cleanAvatar,
+        bio_images: cleanBioImages,
+      };
+
+      const uuidVal = toValidUuid(String(currentUser.id ?? ''));
+      const query = currentUser.email
+        ? supabase.from('profiles').update(payload).eq('email', currentUser.email.toLowerCase())
+        : supabase.from('profiles').update(payload).eq('id', uuidVal);
+
+      const { error } = await query;
+      if (error) {
+        console.error('Supabase profile update failed:', error);
+        showToast(
+          lang === 'th'
+            ? 'บันทึกในเครื่องแล้ว แต่ซิงก์ขึ้นออนไลน์ไม่สำเร็จ: ' + error.message
+            : 'Saved locally, but online sync failed: ' + error.message
+        );
+        return;
+      }
+    }
+
+    showToast(
+      lang === 'th'
+        ? 'อัปเดตโปรไฟล์ขึ้นออนไลน์เรียบร้อยแล้ว'
+        : 'Profile updated online'
+    );
   };
 
 
