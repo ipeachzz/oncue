@@ -589,6 +589,7 @@ export default function FiewTanHomePage() {
 
   const [adminCategory, setAdminCategory] = useState<AdminSubCategory>('posts');
   const [viewingAdminUser, setViewingAdminUser] = useState<UserAccount | null>(null);
+  const [viewingPublicUser, setViewingPublicUser] = useState<UserAccount | null>(null);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<UserAccount | null>(null);
   const [selectedChatUserId, setSelectedChatUserId] = useState<string>(INITIAL_USERS[0]?.id ?? "");
   const [adminReplyText, setAdminReplyText] = useState('');
@@ -677,6 +678,48 @@ export default function FiewTanHomePage() {
         if (foundByName) return Boolean(foundByName.isVerified);
       }
       return false;
+    },
+    [currentUser, usersList]
+  );
+
+  const handleOpenUserProfile = useCallback(
+    (userId?: string, fallbackName?: string, fallbackRole: UserRole = 'crew', fallbackCategory: CrewCategoryKey = 'sound_en') => {
+      if (userId && currentUser && currentUser.id === userId) {
+        setViewingPublicUser(currentUser);
+        return;
+      }
+      const byId = userId ? usersList.find((u) => u.id === userId) : undefined;
+      if (byId) {
+        setViewingPublicUser(byId);
+        return;
+      }
+      if (fallbackName) {
+        const byName = usersList.find((u) => u.name.toLowerCase() === fallbackName.toLowerCase());
+        if (byName) {
+          setViewingPublicUser(byName);
+          return;
+        }
+      }
+      const cleanName = (fallbackName || 'สมาชิก oncue').trim();
+      const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'member';
+      setViewingPublicUser({
+        id: userId || `preview-${slug}`,
+        name: cleanName,
+        username: slug,
+        email: '',
+        role: fallbackRole,
+        category: fallbackCategory,
+        rateInfo: '-',
+        bio: '',
+        isBanned: false,
+        isVerified: false,
+        completedJobs: 0,
+        ratingSum: 0,
+        ratingAvg: 0,
+        categories: [fallbackCategory],
+        avatarUrl: '',
+        bioImages: ['', '', ''],
+      });
     },
     [currentUser, usersList]
   );
@@ -2122,7 +2165,15 @@ return () => {
                         <div className="flex items-center justify-between gap-2 border-t border-rose-500/20 pt-2.5">
                           <div className="min-w-0 text-[11px] text-neutral-400">
                             <p className="truncate font-semibold text-rose-100">
-                              <VerifiedName userId={post.authorId} name={post.authorName} />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenUserProfile(post.authorId, post.authorName, post.authorRole, post.category)
+                                }
+                                className="inline-flex items-center gap-1 text-left font-semibold text-rose-100 underline-offset-2 hover:text-rose-300 hover:underline"
+                              >
+                                <VerifiedName userId={post.authorId} name={post.authorName} />
+                              </button>
                             </p>
                             <p className="truncate">
                               {formatDateRange(post.startDate, post.endDate)} • {post.location}
@@ -3440,6 +3491,98 @@ return () => {
                         className="h-20 w-20 rounded-2xl border border-rose-500/30 object-cover"
                       />
                     )}
+
+      {viewingPublicUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-rose-500/35 bg-[#120A10] p-4 text-xs text-white shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-rose-400/50 bg-[#14090F]">
+                  {viewingPublicUser.avatarUrl ? (
+                    <img
+                      src={viewingPublicUser.avatarUrl}
+                      alt={viewingPublicUser.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-base font-black text-rose-300">
+                      {(viewingPublicUser.name || 'U').trim().slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">
+                    <VerifiedName userId={viewingPublicUser.id} name={viewingPublicUser.name} />
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-neutral-400">@{viewingPublicUser.username}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingPublicUser(null)}
+                className="rounded-xl border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-[11px] font-bold text-neutral-300 hover:bg-neutral-800"
+              >
+                {lang === 'th' ? 'ปิด' : 'Close'}
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              <div>
+                <span className="text-[11px] text-neutral-400">
+                  {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
+                </span>
+                <span className="font-semibold text-white">{viewingPublicUser.role}</span>
+              </div>
+              <div>
+                <span className="text-[11px] text-neutral-400">
+                  {lang === 'th' ? 'ตำแหน่ง / หมวดหมู่:' : 'Categories:'}{' '}
+                </span>
+                <span className="font-semibold text-white">
+                  {(Array.isArray(viewingPublicUser.categories) && viewingPublicUser.categories.length > 0
+                    ? viewingPublicUser.categories
+                    : [String(viewingPublicUser.category || 'sound_en')]
+                  )
+                    .map((c) => getCategoryLabel(c as CrewCategoryKey))
+                    .join(', ')}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] text-neutral-400">
+                  {lang === 'th' ? 'เรตค่าตัว / ประสบการณ์:' : 'Rate / Experience:'}{' '}
+                </span>
+                <span className="font-semibold text-white">{viewingPublicUser.rateInfo || '-'}</span>
+              </div>
+              <div>
+                <p className="text-[11px] text-neutral-400">
+                  {lang === 'th' ? 'รายละเอียดโปรไฟล์ / ผลงาน (Bio):' : 'Bio:'}
+                </p>
+                <p className="mt-1 whitespace-pre-line rounded-xl border border-rose-500/15 bg-[#0A0508] p-2.5 text-[11px] text-rose-50">
+                  {viewingPublicUser.bio || '-'}
+                </p>
+              </div>
+              {Array.isArray(viewingPublicUser.bioImages) && viewingPublicUser.bioImages.some(Boolean) && (
+                <div>
+                  <p className="mb-1.5 text-[11px] text-neutral-400">
+                    {lang === 'th' ? 'รูปภาพประกอบใน Bio:' : 'Bio Gallery:'}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {viewingPublicUser.bioImages.map((imgSrc, idx) =>
+                      imgSrc ? (
+                        <img
+                          key={idx}
+                          src={imgSrc}
+                          alt={`Bio ${idx + 1}`}
+                          className="h-20 w-full rounded-xl border border-rose-500/25 object-cover"
+                        />
+                      ) : null
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
                     <div>
                       <span className="text-[11px] text-neutral-400">
                         {lang === 'th' ? 'ชื่อบนระบบ:' : 'Display Name:'}{' '}
