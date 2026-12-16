@@ -396,7 +396,7 @@ const INITIAL_CHATS: ChatMessage[] = [
 const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-1',
-    title: 'OnCue Notifications',
+    title: 'ฟิวแทน Notifications',
     detail: 'การแจ้งเตือนการสมัครงาน การยืนยันผู้สมัคร การจบงาน และรีวิว จะแสดงรวมที่นี่',
     createdAt: 'Today',
     isRead: false,
@@ -505,7 +505,7 @@ const hasUserActedOnPost = (
   });
 };
 
-export default function OnCueHomePage() {
+export default function ฟิวแทนHomePage() {
   const [lang, setLang] = useState<Lang>('th');
   const t = UI_COPY[lang];
 
@@ -748,7 +748,7 @@ export default function OnCueHomePage() {
                 ? String(row.category)
                 : existing?.category ?? 'sound_en') as CrewCategoryKey,
               rateInfo: String(row.rate_info ?? existing?.rateInfo ?? 'ตกลงหน้างาน'),
-              bio: String(row.bio ?? existing?.bio ?? 'OnCue Member'),
+              bio: String(row.bio ?? existing?.bio ?? 'ฟิวแทน Member'),
               isBanned: existing?.isBanned ?? false,
               isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
               completedJobs: existing?.completedJobs ?? 0,
@@ -785,7 +785,7 @@ export default function OnCueHomePage() {
             return {
               id: String(row.id ?? ''),
               authorId: String(row.author_id ?? 'user'),
-              authorName: String(row.author_name ?? 'OnCue User'),
+              authorName: String(row.author_name ?? 'ฟิวแทน User'),
               authorRole: resolvedRole,
               postType: resolvedPostType,
               category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
@@ -1025,7 +1025,7 @@ return () => {
         role: 'crew',
         category: 'sound_en',
         rateInfo: 'ตกลงหน้างาน',
-        bio: 'OnCue Member',
+        bio: 'ฟิวแทน Member',
         isBanned: false,
         isVerified: false,
         completedJobs: 0,
@@ -1127,7 +1127,7 @@ return () => {
     }
 
     const nextRate = profileRateInfo.trim() || (lang === 'th' ? 'ตกลงหน้างาน' : 'Negotiable');
-    const nextBio = profileBio.trim() || 'OnCue Member';
+    const nextBio = profileBio.trim() || 'ฟิวแทน Member';
     const nextCategories = profileCategories.length > 0 ? profileCategories : [String(profileCategory || 'sound_en')];
     const primaryCategory = (nextCategories[0] || 'sound_en') as CrewCategoryKey;
     const cleanedBioImages: [string, string, string] = [
@@ -1741,7 +1741,7 @@ return () => {
               <div className="ruby-neon-btn flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black text-white">
                 OC
               </div>
-              <span className="text-base font-extrabold tracking-tight text-white">OnCue</span>
+              <span className="text-base font-extrabold tracking-tight text-white">ฟิวแทน</span>
             </button>
 
             <div className="flex items-center gap-1.5">

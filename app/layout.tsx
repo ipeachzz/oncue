@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'OnCue — AV & Event Crew Marketplace',
+  title: 'ฟิวแทน — AV & Event Crew Marketplace',
   description: 'แพลตฟอร์มจ้างงานและหางานทีมงานสายโปรดักชัน อีเวนต์ Sound EN, Lighting, Sound Cue, AV Cue',
 };
 
