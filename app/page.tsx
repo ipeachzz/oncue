@@ -315,21 +315,6 @@ const UI_COPY = {
 
 const INITIAL_USERS: UserAccount[] = [
   {
-    id: 'user-studio-stage',
-    name: 'Studio Stage TH',
-    username: 'studiostage',
-    email: 'studio@oncue.app',
-    role: 'hirer',
-    category: 'sound_en',
-    rateInfo: 'ผู้จ้างงานโปรดักชันคอนเสิร์ต & อีเวนต์',
-    bio: 'ผู้จ้างงานระบบเสียงและโปรดักชันคอนเสิร์ต',
-    isBanned: false,
-    isVerified: true,
-    completedJobs: 4,
-    ratingSum: 19.0,
-    ratingAvg: 4.8,
-  },
-  {
     id: 'user-peach-cue',
     name: 'พีช ซาวด์คิว',
     username: 'peachcue',
@@ -363,14 +348,6 @@ const INITIAL_USERS: UserAccount[] = [
 
 
 const INITIAL_CHATS: ChatMessage[] = [
-  {
-    id: 'chat-1',
-    threadUserId: 'user-studio-stage',
-    senderName: 'Studio Stage TH',
-    senderRole: 'hirer',
-    text: 'สอบถามคิว Sound EN วันที่ 20 นี้ ยังว่างไหมครับ',
-    sentAt: '10:15',
-  },
   {
     id: 'chat-2',
     threadUserId: 'user-peach-cue',
