@@ -682,6 +682,36 @@ export default function FiewTanHomePage() {
     [currentUser, usersList]
   );
 
+  const pickUploadedImage = useCallback(
+    (sourceObj: unknown, fallbackId?: string): string => {
+      const obj = (sourceObj && typeof sourceObj === 'object' ? sourceObj : {}) as Record<string, unknown>;
+      const targetId = String(obj.id ?? fallbackId ?? '');
+      const fromUsersList = targetId ? usersList.find((u) => u.id === targetId) : undefined;
+      const listObj = (fromUsersList && typeof fromUsersList === 'object' ? fromUsersList : {}) as Record<string, unknown>;
+
+      const candidates: unknown[] = [
+        obj.avatarUrl,
+        obj.avatar_url,
+        listObj.avatarUrl,
+        listObj.avatar_url,
+        currentUser && targetId && currentUser.id === targetId ? currentUser.avatarUrl : '',
+        currentUser && targetId && currentUser.id === targetId ? profileAvatarUrl : '',
+        ...(Array.isArray(obj.bioImages) ? obj.bioImages : []),
+        ...(Array.isArray(obj.bio_images) ? obj.bio_images : []),
+        ...(Array.isArray(listObj.bioImages) ? listObj.bioImages : []),
+        ...(Array.isArray(listObj.bio_images) ? listObj.bio_images : []),
+      ];
+
+      for (const item of candidates) {
+        if (typeof item === 'string' && item.trim()) {
+          return item.trim();
+        }
+      }
+      return '';
+    },
+    [usersList, currentUser, profileAvatarUrl]
+  );
+
   const handleOpenUserProfile = useCallback(
     (userId?: string, fallbackName?: string, fallbackRole: UserRole = 'crew', fallbackCategory: CrewCategoryKey = 'sound_en') => {
       const matched =
@@ -3502,11 +3532,12 @@ return () => {
                   <div className="mt-3 space-y-2.5">
                     <div className="flex items-center gap-3">
                       <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
-                        {viewingAdminUser.avatarUrl ? (
+                        {pickUploadedImage(viewingAdminUser, viewingAdminUser.id) ? (
                           <img
-                            src={viewingAdminUser.avatarUrl}
+                            src={pickUploadedImage(viewingAdminUser, viewingAdminUser.id)}
                             alt={viewingAdminUser.name}
                             onError={(e) => {
+                              console.warn('โหลดรูปโปรไฟล์แอดมินไม่สำเร็จ:', e.currentTarget.src.slice(0, 80));
                               e.currentTarget.style.display = 'none';
                             }}
                             className="h-full w-full object-cover"
@@ -3521,11 +3552,12 @@ return () => {
             <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
               <div className="flex items-center gap-3">
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-rose-400/50 bg-[#14090F]">
-                  {viewingPublicUser.avatarUrl ? (
+                  {pickUploadedImage(viewingPublicUser, viewingPublicUser.id) ? (
                     <img
-                      src={viewingPublicUser.avatarUrl}
+                      src={pickUploadedImage(viewingPublicUser, viewingPublicUser.id)}
                       alt={viewingPublicUser.name}
                       onError={(e) => {
+                        console.warn('โหลดรูปโปรไฟล์ไม่สำเร็จ:', e.currentTarget.src.slice(0, 80));
                         e.currentTarget.style.display = 'none';
                       }}
                       className="h-full w-full object-cover"
