@@ -97,8 +97,8 @@ const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 const UI_COPY = {
   th: {
     registerOrLogin: 'สมัคร / เข้าสู่ระบบ',
-    heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
-    heroSubtitle: 'เชื่อมต่อผู้จ้างงานกับทีมงานระบบเสียง แสง และคิวโชว์แบบเรียลไทม์',
+    heroTitle: 'FEELTAN · LIVE CREW & MUSICIANS',
+    heroSubtitle: 'หาคนแทนและรับงานแทนได้ครบ ทั้งทีมโปรดักชันและนักดนตรีแบบเรียลไทม์',
     heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ จ้างงาน/สมัคร และจัดการคิวได้ทันที',
     postHire: '+ ประกาศหาทีมงาน',
     postSeek: '+ โพสต์หางาน',
@@ -207,8 +207,8 @@ const UI_COPY = {
   },
   en: {
     registerOrLogin: 'Sign Up / Login',
-    heroTitle: 'LIVE CREW NETWORK FOR REAL SHOWS',
-    heroSubtitle: 'Connect show hirers with sound, lighting, and cue crews in real time.',
+    heroTitle: 'FEELTAN · CREW & MUSICIANS',
+    heroSubtitle: 'Find stand-in crew and musicians for live shows in real time.',
     heroGuestNote: 'Sign up or log in to post jobs, apply to seek posts, and manage bookings.',
     postHire: '+ Post Hiring',
     postSeek: '+ Post Looking for Work',
