@@ -30,6 +30,9 @@ interface UserAccount {
   completedJobs: number;
   ratingSum: number;
   ratingAvg: number;
+  categories?: string[];
+  avatarUrl?: string;
+  bioImages?: [string, string, string];
 }
 
 interface JobPost {
@@ -535,15 +538,69 @@ export default function FiewTanHomePage() {
   }, []);
 
 
+  const safeSetStorage = (key: string, value: string) => {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (err) {
+      console.warn('Storage write skipped for', key, err);
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const rawUsers = window.localStorage.getItem("feeltan_users_list");
+      if (rawUsers) {
+        const parsedUsers = JSON.parse(rawUsers);
+        if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
+          setUsersList(parsedUsers);
+        }
+      }
+      const rawBookings = window.localStorage.getItem("feeltan_bookings");
+      if (rawBookings) {
+        const parsedBookings = JSON.parse(rawBookings);
+        if (Array.isArray(parsedBookings)) {
+          setBookings(parsedBookings);
+        }
+      }
+      const rawDraft = window.localStorage.getItem("feeltan_profile_draft");
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft);
+        if (draft && typeof draft === 'object') {
+          if (typeof draft.profileName === 'string') setProfileName(draft.profileName);
+          if (typeof draft.profileCategory === 'string') setProfileCategory(draft.profileCategory as CrewCategoryKey);
+          if (Array.isArray(draft.profileCategories) && draft.profileCategories.length > 0) {
+            setProfileCategories(draft.profileCategories);
+          }
+          if (typeof draft.profileAvatarUrl === 'string') setProfileAvatarUrl(draft.profileAvatarUrl);
+          if (Array.isArray(draft.profileBioImages) && draft.profileBioImages.length === 3) {
+            setProfileBioImages([
+              String(draft.profileBioImages[0] || ''),
+              String(draft.profileBioImages[1] || ''),
+              String(draft.profileBioImages[2] || ''),
+            ]);
+          }
+          if (typeof draft.profileRateInfo === 'string') setProfileRateInfo(draft.profileRateInfo);
+          if (typeof draft.profileBio === 'string') setProfileBio(draft.profileBio);
+          if (typeof draft.isEditingProfile === 'boolean') setIsEditingProfile(draft.isEditingProfile);
+        }
+      }
+    } catch {}
+  }, []);
+
   useEffect(() => {
     try {
       if (currentUser) {
-        window.localStorage.setItem("oncue_current_user", JSON.stringify(currentUser));
+        safeSetStorage("oncue_current_user", JSON.stringify(currentUser));
       } else {
         window.localStorage.removeItem("oncue_current_user");
       }
     } catch {}
   }, [currentUser]);
+
+  useEffect(() => {
+    safeSetStorage("feeltan_users_list", JSON.stringify(usersList));
+  }, [usersList]);
+
 
 
   const [profileName, setProfileName] = useState('');
@@ -554,6 +611,31 @@ export default function FiewTanHomePage() {
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(true);
   const [profileRateInfo, setProfileRateInfo] = useState('');
   const [profileBio, setProfileBio] = useState('');
+
+  useEffect(() => {
+    safeSetStorage(
+      "feeltan_profile_draft",
+      JSON.stringify({
+        profileName,
+        profileCategory,
+        profileCategories,
+        profileAvatarUrl,
+        profileBioImages,
+        profileRateInfo,
+        profileBio,
+        isEditingProfile,
+      })
+    );
+  }, [
+    profileName,
+    profileCategory,
+    profileCategories,
+    profileAvatarUrl,
+    profileBioImages,
+    profileRateInfo,
+    profileBio,
+    isEditingProfile,
+  ]);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
@@ -571,6 +653,22 @@ export default function FiewTanHomePage() {
 
   const [posts, setPosts] = useState<JobPost[]>([]);
   const [bookings, setBookings] = useState<JobBooking[]>([]);
+
+  useEffect(() => {
+    try {
+      const rawBookings = window.localStorage.getItem("feeltan_bookings");
+      if (rawBookings) {
+        const parsedBookings = JSON.parse(rawBookings);
+        if (Array.isArray(parsedBookings)) {
+          setBookings(parsedBookings);
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    safeSetStorage("feeltan_bookings", JSON.stringify(bookings));
+  }, [bookings]);
   const [chats, setChats] = useState<ChatMessage[]>(INITIAL_CHATS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [toastMsg, setToastMsg] = useState('');
@@ -1176,6 +1274,9 @@ return () => {
           email: updatedUser.email ?? '',
           role: updatedUser.role ?? 'crew',
           category: updatedUser.category ?? '',
+          categories: updatedUser.categories ?? [],
+          avatar_url: updatedUser.avatarUrl ?? '',
+          bio_images: updatedUser.bioImages ?? ['', '', ''],
           rate_info: updatedUser.rateInfo ?? '',
           bio: updatedUser.bio ?? '',
           is_verified: Boolean(updatedUser.isVerified),
