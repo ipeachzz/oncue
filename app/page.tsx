@@ -3073,9 +3073,7 @@ return () => {
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <p className="font-extrabold text-white">{u.name}</p>
-                                  <span className="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">
-                                    {u.role}
-                                  </span>
+
                                 </div>
                                 <p className="mt-0.5 truncate text-[11px] text-neutral-400">
                                   @{u.username} · {u.email}
@@ -3561,7 +3559,7 @@ return () => {
                       <span className="text-[11px] text-neutral-400">
                         {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
                       </span>
-                      <span className="font-bold text-rose-200">{viewingAdminUser.role}</span>
+
                     </div>
                     <div>
                       <span className="text-[11px] text-neutral-400">
