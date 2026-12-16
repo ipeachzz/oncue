@@ -688,6 +688,7 @@ export default function FiewTanHomePage() {
     if (!trimmed) return false;
     return (
       trimmed.startsWith('data:image/') ||
+      trimmed.startsWith('blob:') ||
       trimmed.startsWith('http://') ||
       trimmed.startsWith('https://') ||
       trimmed.startsWith('/')
@@ -714,6 +715,14 @@ export default function FiewTanHomePage() {
         } catch {}
       }
 
+      const galleryCandidates: unknown[] = [
+        ...(Array.isArray(obj.bioImages) ? obj.bioImages : []),
+        ...(Array.isArray(obj.bio_images) ? obj.bio_images : []),
+        ...(Array.isArray(listObj.bioImages) ? listObj.bioImages : []),
+        ...(Array.isArray(listObj.bio_images) ? listObj.bio_images : []),
+        ...(currentUser && targetId && currentUser.id === targetId ? profileBioImages : []),
+      ];
+
       const candidates: unknown[] = [
         currentUser && targetId && currentUser.id === targetId ? profileAvatarUrl : '',
         obj.avatarUrl,
@@ -722,6 +731,7 @@ export default function FiewTanHomePage() {
         listObj.avatar_url,
         currentUser && targetId && currentUser.id === targetId ? currentUser.avatarUrl : '',
         draftAvatar,
+        ...galleryCandidates,
       ];
 
       for (const item of candidates) {
@@ -731,7 +741,7 @@ export default function FiewTanHomePage() {
       }
       return '';
     },
-    [usersList, currentUser, profileAvatarUrl]
+    [usersList, currentUser, profileAvatarUrl, profileBioImages]
   );
 
   const handleOpenUserProfile = useCallback(
