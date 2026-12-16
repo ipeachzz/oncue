@@ -883,27 +883,34 @@ export default function FiewTanHomePage() {
               password: existing?.password,
               email: emailStr,
               role: resolvedRole,
+           bio: String(row.bio ?? existing?.bio ?? ''),
+           bioImages: [
+             String(
+               (Array.isArray(row.bio_images) && row.bio_images[0]) ||
+                 (Array.isArray(existing?.bioImages) && existing.bioImages[0]) ||
+                 ''
+             ),
+             String(
+               (Array.isArray(row.bio_images) && row.bio_images[1]) ||
+                 (Array.isArray(existing?.bioImages) && existing.bioImages[1]) ||
+                 ''
+             ),
+             String(
+               (Array.isArray(row.bio_images) && row.bio_images[2]) ||
+                 (Array.isArray(existing?.bioImages) && existing.bioImages[2]) ||
+                 ''
+             ),
+           ] as [string, string, string],
+           avatarUrl: String(row.avatar_url ?? existing?.avatarUrl ?? ''),
               category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
                 ? String(row.category)
                 : existing?.category ?? 'sound_en') as CrewCategoryKey,
               rateInfo: String(row.rate_info ?? existing?.rateInfo ?? 'ตกลงหน้างาน'),
-              bio: String(row.bio ?? existing?.bio ?? 'ฟิวแทน Member'),
               isBanned: existing?.isBanned ?? false,
               isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
               completedJobs: existing?.completedJobs ?? 0,
               ratingSum: existing?.ratingSum ?? 0,
               ratingAvg: existing?.ratingAvg ?? 0.0,
-              avatarUrl:
-                typeof row.avatar_url === 'string' && row.avatar_url.trim()
-                  ? row.avatar_url.trim()
-                  : existing?.avatarUrl || '',
-              bioImages: Array.isArray(row.bio_images)
-                ? [
-                    String((row.bio_images as unknown[])[0] ?? existing?.bioImages?.[0] ?? ''),
-                    String((row.bio_images as unknown[])[1] ?? existing?.bioImages?.[1] ?? ''),
-                    String((row.bio_images as unknown[])[2] ?? existing?.bioImages?.[2] ?? ''),
-                  ]
-                : existing?.bioImages || ['', '', ''],
             });
           });
           return Array.from(byEmail.values());
@@ -3135,7 +3142,73 @@ return () => {
                             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => setViewingAdminUser(u)}
+                                onClick={() => {
+  setViewingAdminUser(u);
+  if (supabase) {
+    const queryFilter = u.email
+      ? supabase.from('profiles').select('*').eq('email', u.email).maybeSingle()
+      : supabase.from('profiles').select('*').eq('id', u.id).maybeSingle();
+    void queryFilter.then(({ data: freshRow }) => {
+      if (!freshRow) return;
+      const rowObj = freshRow as Record<string, unknown>;
+      const freshBio = typeof rowObj.bio === 'string' ? rowObj.bio : (u.bio ?? '');
+      const rawImgs = Array.isArray(rowObj.bio_images)
+        ? rowObj.bio_images
+        : Array.isArray(u.bioImages)
+        ? u.bioImages
+        : ['', '', ''];
+      const freshBioImages: [string, string, string] = [
+        String(rawImgs[0] ?? ''),
+        String(rawImgs[1] ?? ''),
+        String(rawImgs[2] ?? ''),
+      ];
+      const freshAvatar =
+        typeof rowObj.avatar_url === 'string' && rowObj.avatar_url.trim()
+          ? rowObj.avatar_url.trim()
+          : u.avatarUrl || '';
+      const freshName =
+        typeof rowObj.full_name === 'string' && rowObj.full_name.trim()
+          ? rowObj.full_name.trim()
+          : u.name;
+      const freshRate =
+        typeof rowObj.rate_info === 'string'
+          ? rowObj.rate_info
+          : u.rateInfo || '';
+
+      setUsersList((prev) => {
+        const nextList = prev.map((item) => {
+          const sameUser =
+            String(item.id) === String(u.id) ||
+            (u.email && item.email.toLowerCase() === u.email.toLowerCase());
+          if (!sameUser) return item;
+          return {
+            ...item,
+            name: freshName,
+            bio: freshBio,
+            bioImages: freshBioImages,
+            avatarUrl: freshAvatar,
+            rateInfo: freshRate,
+          };
+        });
+        safeSetStorage('feeltan_users_list', JSON.stringify(nextList));
+        return nextList;
+      });
+
+      setViewingAdminUser((curr) =>
+        curr
+          ? {
+              ...curr,
+              name: freshName,
+              bio: freshBio,
+              bioImages: freshBioImages,
+              avatarUrl: freshAvatar,
+              rateInfo: freshRate,
+            }
+          : curr
+      );
+    });
+  }
+}}
                                 className="flex-1 rounded-xl border border-rose-400/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-100 transition hover:bg-rose-500/20"
                               >
                                 {lang === 'th' ? 'ดูโปรไฟล์' : 'View Profile'}
