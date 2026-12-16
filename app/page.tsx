@@ -938,9 +938,9 @@ export default function FiewTanHomePage() {
               authorName: String(row.author_name ?? 'ฟิวแทน User'),
               authorRole: resolvedRole,
               postType: resolvedPostType,
-              category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
+              category: (CATEGORIES.some((c) => c.key !== 'all' && c.key === String(row.category))
                 ? String(row.category)
-                : 'sound_en') as CrewCategoryKey,
+                : 'other') as CrewCategoryKey,
               title: String(row.title ?? 'รายการงาน'),
               startDate: startStr,
               endDate: endStr,
