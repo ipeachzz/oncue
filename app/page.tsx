@@ -676,6 +676,8 @@ export default function FiewTanHomePage() {
   const [inspectingBooking, setInspectingBooking] = useState<JobBooking | null>(null);
 
   const [adminCategory, setAdminCategory] = useState<AdminSubCategory>('posts');
+  const [viewingAdminUser, setViewingAdminUser] = useState<UserAccount | null>(null);
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<UserAccount | null>(null);
   const [selectedChatUserId, setSelectedChatUserId] = useState<string>(INITIAL_USERS[0].id);
   const [adminReplyText, setAdminReplyText] = useState('');
 
@@ -1202,6 +1204,34 @@ return () => {
           : 'Invalid admin username or password.'
       );
     }
+  };
+
+  const handleConfirmDeleteUser = async (targetUser: UserAccount) => {
+    setUsersList((prev) => prev.filter((u) => u.id !== targetUser.id));
+
+    if (currentUser && currentUser.id === targetUser.id) {
+      setCurrentUser(null);
+      setActiveTab('feed');
+    }
+
+    if (viewingAdminUser && viewingAdminUser.id === targetUser.id) {
+      setViewingAdminUser(null);
+    }
+
+    if (supabase) {
+      const uuidVal = toValidUuid(String(targetUser.id ?? ''));
+      const { error } = await supabase.from('profiles').delete().eq('id', uuidVal);
+      if (error) {
+        console.error('Admin delete profile error:', error.message);
+      }
+    }
+
+    setPendingDeleteUser(null);
+    showToast(
+      lang === 'th'
+        ? `ลบแอคเค้า "${targetUser.name}" เรียบร้อยแล้ว`
+        : `Deleted account "${targetUser.name}"`
+    );
   };
 
   const handleLogout = () => {
@@ -3023,62 +3053,70 @@ return () => {
 
                   {adminCategory === 'users' && (
                     <div className="space-y-2.5">
-                      {usersList.map((u) => (
-                        <div
-                          key={u.id}
-                          className="ruby-sheen-card space-y-2 rounded-2xl border border-rose-500/30 p-3"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <VerifiedName
-                                  userId={u.id}
-                                  name={u.name}
-                                  className="text-xs font-extrabold text-white"
-                                />
-                                <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${
-                                    u.isBanned
-                                      ? 'bg-red-600 text-white'
-                                      : 'bg-emerald-500/20 text-emerald-300'
-                                  }`}
-                                >
-                                  {u.isBanned ? t.banned : t.active}
-                                </span>
+                      {usersList.map((u) => {
+                        const userCats =
+                          Array.isArray(u.categories) && u.categories.length > 0
+                            ? u.categories
+                            : [String(u.category || 'sound_en')];
+                        return (
+                          <div
+                            key={u.id}
+                            className="rounded-2xl border border-rose-500/20 bg-[#0D080C] p-3 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="font-extrabold text-white">{u.name}</p>
+                                  <span className="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">
+                                    {u.role}
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 truncate text-[11px] text-neutral-400">
+                                  @{u.username} · {u.email}
+                                </p>
+                                <p className="mt-1 text-[11px] text-rose-200/85">
+                                  {userCats.map((c) => getCategoryLabel(c as CrewCategoryKey)).join(', ')}
+                                </p>
                               </div>
-                              <p className="mt-0.5 truncate text-[10px] text-neutral-400">
-                                {getCategoryLabel(u.category)} • ★ {u.ratingAvg.toFixed(1)}
-                              </p>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleToggleBanUser(u.id)}
-                              className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-extrabold ${
-                                u.isBanned
-                                  ? 'bg-emerald-500 text-black hover:bg-emerald-400'
-                                  : 'ruby-neon-btn text-white'
-                              }`}
-                            >
-                              {u.isBanned ? t.unbanUser : t.banUser}
-                            </button>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setViewingAdminUser(u)}
+                                className="flex-1 rounded-xl border border-rose-400/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-100 transition hover:bg-rose-500/20"
+                              >
+                                {lang === 'th' ? 'ดูโปรไฟล์' : 'View Profile'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleVerifyUser(u.id)}
+                                className="rounded-xl border border-emerald-500/35 bg-emerald-950/40 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-900/60"
+                              >
+                                {u.isVerified
+                                  ? (lang === 'th' ? 'ยกเลิกยืนยัน' : 'Unverify')
+                                  : (lang === 'th' ? 'ยืนยันตัวตน' : 'Verify')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBanUser(u.id)}
+                                className="rounded-xl border border-amber-500/35 bg-amber-950/40 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-900/60"
+                              >
+                                {u.isBanned
+                                  ? (lang === 'th' ? 'ปลดแบน' : 'Unban')
+                                  : (lang === 'th' ? 'แบน' : 'Ban')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteUser(u)}
+                                className="rounded-xl border border-red-500/40 bg-red-950/50 px-2.5 py-1.5 text-[11px] font-bold text-red-200 transition hover:bg-red-900/60"
+                              >
+                                {lang === 'th' ? 'ลบแอคเค้า' : 'Delete Account'}
+                              </button>
+                            </div>
                           </div>
-
-                          <div className="flex justify-end border-t border-rose-500/15 pt-2">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleVerifyUser(u.id)}
-                              className={`rounded-xl px-3 py-1.5 text-[11px] font-extrabold transition ${
-                                u.isVerified
-                                  ? 'border border-rose-400/50 bg-rose-950/70 text-rose-200 hover:bg-rose-900'
-                                  : 'ruby-neon-btn text-white'
-                              }`}
-                            >
-                              {u.isVerified ? t.revokeVerify : t.grantVerify}
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </>
@@ -3476,6 +3514,159 @@ return () => {
         onClose={() => setCompletingBooking(null)}
         onSubmit={handleHirerConfirmCompletion}
       />
+    
+
+      {viewingAdminUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+                <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-rose-500/35 bg-[#120A10] p-4 text-xs text-white shadow-2xl">
+                  <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-white">
+                        {lang === 'th' ? 'รายละเอียดโปรไฟล์ผู้ใช้' : 'User Profile Details'}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-neutral-400">
+                        @{viewingAdminUser.username} · {viewingAdminUser.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setViewingAdminUser(null)}
+                      className="rounded-lg border border-rose-500/30 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/15"
+                    >
+                      {lang === 'th' ? 'ปิด' : 'Close'}
+                    </button>
+                  </div>
+      
+                  <div className="mt-3 space-y-2.5">
+                    {viewingAdminUser.avatarUrl && (
+                      <img
+                        src={viewingAdminUser.avatarUrl}
+                        alt={viewingAdminUser.name}
+                        className="h-20 w-20 rounded-2xl border border-rose-500/30 object-cover"
+                      />
+                    )}
+                    <div>
+                      <span className="text-[11px] text-neutral-400">
+                        {lang === 'th' ? 'ชื่อบนระบบ:' : 'Display Name:'}{' '}
+                      </span>
+                      <span className="font-bold text-white">{viewingAdminUser.name}</span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-neutral-400">
+                        {lang === 'th' ? 'บทบาท:' : 'Role:'}{' '}
+                      </span>
+                      <span className="font-bold text-rose-200">{viewingAdminUser.role}</span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-neutral-400">
+                        {lang === 'th' ? 'ตำแหน่ง / หมวดหมู่:' : 'Categories:'}{' '}
+                      </span>
+                      <span className="font-semibold text-white">
+                        {(Array.isArray(viewingAdminUser.categories) && viewingAdminUser.categories.length > 0
+                          ? viewingAdminUser.categories
+                          : [String(viewingAdminUser.category || 'sound_en')]
+                        )
+                          .map((c) => getCategoryLabel(c as CrewCategoryKey))
+                          .join(', ')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-neutral-400">
+                        {lang === 'th' ? 'เรตค่าตัว / ประสบการณ์:' : 'Rate / Experience:'}{' '}
+                      </span>
+                      <span className="font-semibold text-white">{viewingAdminUser.rateInfo || '-'}</span>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-neutral-400">
+                        {lang === 'th' ? 'รายละเอียดโปรไฟล์ / ผลงาน (Bio):' : 'Bio:'}
+                      </p>
+                      <p className="mt-1 whitespace-pre-line rounded-xl border border-rose-500/15 bg-[#0A0508] p-2.5 text-[11px] text-rose-50">
+                        {viewingAdminUser.bio || '-'}
+                      </p>
+                    </div>
+                    {Array.isArray(viewingAdminUser.bioImages) && viewingAdminUser.bioImages.some(Boolean) && (
+                      <div>
+                        <p className="mb-1.5 text-[11px] text-neutral-400">
+                          {lang === 'th' ? 'รูปภาพประกอบใน Bio:' : 'Bio Gallery:'}
+                        </p>
+                        <div className="grid grid-cols-3 gap-2">
+                          {viewingAdminUser.bioImages.map((imgSrc, idx) =>
+                            imgSrc ? (
+                              <img
+                                key={idx}
+                                src={imgSrc}
+                                alt={`Bio ${idx + 1}`}
+                                className="h-20 w-full rounded-xl border border-rose-500/20 object-cover"
+                              />
+                            ) : (
+                              <div
+                                key={idx}
+                                className="flex h-20 items-center justify-center rounded-xl border border-dashed border-rose-500/20 text-[10px] text-neutral-500"
+                              >
+                                -
+                              </div>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+      
+                  <div className="mt-4 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = viewingAdminUser;
+                        setViewingAdminUser(null);
+                        setPendingDeleteUser(target);
+                      }}
+                      className="rounded-xl border border-red-500/40 bg-red-950/60 px-3 py-1.5 text-[11px] font-bold text-red-200 hover:bg-red-900/70"
+                    >
+                      {lang === 'th' ? 'ลบแอคเค้านี้' : 'Delete Account'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewingAdminUser(null)}
+                      className="ruby-neon-btn rounded-xl px-3.5 py-1.5 text-[11px] font-bold text-white"
+                    >
+                      {lang === 'th' ? 'ตกลง' : 'Done'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+      
+            {pendingDeleteUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+                <div className="w-full max-w-sm rounded-3xl border border-red-500/40 bg-[#14080C] p-4 text-xs text-white shadow-2xl">
+                  <h3 className="text-sm font-extrabold text-red-200">
+                    {lang === 'th' ? 'ยืนยันการลบแอคเค้า' : 'Confirm Account Deletion'}
+                  </h3>
+                  <p className="mt-2 leading-relaxed text-neutral-200">
+                    {lang === 'th'
+                      ? `ต้องการลบแอคเค้าของ "${pendingDeleteUser.name}" (@${pendingDeleteUser.username}) ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`
+                      : `Are you sure you want to delete "${pendingDeleteUser.name}" (@${pendingDeleteUser.username})? This cannot be undone.`}
+                  </p>
+                  <div className="mt-4 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPendingDeleteUser(null)}
+                      className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] font-bold text-neutral-200 hover:bg-white/10"
+                    >
+                      {lang === 'th' ? 'ยกเลิก' : 'Cancel'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleConfirmDeleteUser(pendingDeleteUser)}
+                      className="rounded-xl border border-red-400/50 bg-red-600 px-3.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-red-500"
+                    >
+                      {lang === 'th' ? 'ยืนยันลบแอคเค้า' : 'Confirm Delete'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
     </div>
+
   );
 }
