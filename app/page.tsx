@@ -82,13 +82,6 @@ interface ChatMessage {
   sentAt: string;
 }
 
-interface AppNotification {
-  id: string;
-  title: string;
-  detail: string;
-  createdAt: string;
-  isRead: boolean;
-}
 
 const ADMIN_CREDENTIALS = {
   username: 'admin01',
@@ -395,17 +388,6 @@ const INITIAL_CHATS: ChatMessage[] = [
     sentAt: '12:40',
   },
 ];
-
-const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: 'notif-1',
-    title: 'ฟิวแทน Notifications',
-    detail: 'การแจ้งเตือนการสมัครงาน การยืนยันผู้สมัคร การจบงาน และรีวิว จะแสดงรวมที่นี่',
-    createdAt: 'Today',
-    isRead: false,
-  },
-];
-
 const EXTRA_CATEGORY_LABELS: Record<string, string> = {
   singer: 'นักร้อง',
   drummer: 'มือกลอง',
@@ -670,7 +652,6 @@ export default function FiewTanHomePage() {
     safeSetStorage("feeltan_bookings", JSON.stringify(bookings));
   }, [bookings]);
   const [chats, setChats] = useState<ChatMessage[]>(INITIAL_CHATS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [toastMsg, setToastMsg] = useState('');
 
   const [inspectingBooking, setInspectingBooking] = useState<JobBooking | null>(null);
@@ -803,15 +784,6 @@ export default function FiewTanHomePage() {
 
   const pushNotification = useCallback(
     (title: string, detail: string) => {
-      const newNotif: AppNotification = {
-        id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title,
-        detail,
-        createdAt: lang === 'th' ? 'เพิ่งแจ้งเตือน' : 'Just now',
-        isRead: false,
-      };
-      setNotifications((prev) => [newNotif, ...prev]);
-
       if (supabase) {
         void supabase.from('notifications').insert({
           title,
@@ -1846,10 +1818,7 @@ return () => {
     });
   }, [posts, selectedCategory, selectedCalendarDate, postTypeFilter]);
 
-  const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
-
   const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   };
 
   const selectedThreadMessages = useMemo(
@@ -3186,11 +3155,7 @@ return () => {
                 }`}
               >
                 {t.navAccount}
-                {unreadCount > 0 && (
-                  <span className="ml-1 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
-                    {unreadCount}
-                  </span>
-                )}
+                
               </button>
 
               {isAdmin && (
