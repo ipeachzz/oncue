@@ -1741,10 +1741,10 @@ return () => {
               onClick={() => setActiveTab('feed')}
               className="flex items-center gap-2 text-left"
             >
-              <div className="ruby-neon-btn flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black text-white">
-                OC
-              </div>
-              <span className="text-base font-extrabold tracking-tight text-white">ฟิวแทน</span>
+              <span className="ruby-neon-btn inline-flex h-8 items-center justify-center rounded-xl px-2.5 text-xs font-black tracking-tight text-white">
+                FeelTan
+              </span>
+              <span className="text-sm font-extrabold tracking-tight text-white">ฟิวแทน</span>
             </button>
 
             <div className="flex items-center gap-1.5">
