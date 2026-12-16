@@ -689,6 +689,19 @@ export default function FiewTanHomePage() {
       const fromUsersList = targetId ? usersList.find((u) => u.id === targetId) : undefined;
       const listObj = (fromUsersList && typeof fromUsersList === 'object' ? fromUsersList : {}) as Record<string, unknown>;
 
+      let draftAvatar = '';
+      if (typeof window !== 'undefined' && currentUser && targetId && currentUser.id === targetId) {
+        try {
+          const rawDraft = window.localStorage.getItem('feeltan_profile_draft');
+          if (rawDraft) {
+            const parsedDraft = JSON.parse(rawDraft) as Record<string, unknown>;
+            if (typeof parsedDraft.profileAvatarUrl === 'string') {
+              draftAvatar = parsedDraft.profileAvatarUrl.trim();
+            }
+          }
+        } catch {}
+      }
+
       const candidates: unknown[] = [
         obj.avatarUrl,
         obj.avatar_url,
@@ -696,6 +709,7 @@ export default function FiewTanHomePage() {
         listObj.avatar_url,
         currentUser && targetId && currentUser.id === targetId ? currentUser.avatarUrl : '',
         currentUser && targetId && currentUser.id === targetId ? profileAvatarUrl : '',
+        draftAvatar,
         ...(Array.isArray(obj.bioImages) ? obj.bioImages : []),
         ...(Array.isArray(obj.bio_images) ? obj.bio_images : []),
         ...(Array.isArray(listObj.bioImages) ? listObj.bioImages : []),
