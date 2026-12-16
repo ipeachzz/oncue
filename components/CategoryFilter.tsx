@@ -6,6 +6,12 @@ export const CATEGORIES = [
   { key: 'lighting', label: 'lighting' },
   { key: 'sound_cue', label: 'sound cue' },
   { key: 'av_cue', label: 'av cue' },
+  { key: 'singer', label: 'นักร้อง' },
+  { key: 'drummer', label: 'มือกลอง' },
+  { key: 'guitarist', label: 'มือกีตาร์' },
+  { key: 'bassist', label: 'มือเบส' },
+  { key: 'keyboardist', label: 'มือคีย์บอร์ด' },
+  { key: 'other', label: 'อื่นๆ' },
 ] as const;
 
 export type CategoryKey = (typeof CATEGORIES)[number]['key'];

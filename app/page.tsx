@@ -426,10 +426,11 @@ const ALL_PROFILE_CATEGORY_KEYS: string[] = [
 ];
 
 function getCategoryLabel(key: CrewCategoryKey): string {
+  if (key in EXTRA_CATEGORY_LABELS) {
+    return EXTRA_CATEGORY_LABELS[key];
+  }
   const found = CATEGORIES.find((c) => c.key === key);
-  if (found) return found.label;
-  if (EXTRA_CATEGORY_LABELS[String(key)]) return EXTRA_CATEGORY_LABELS[String(key)];
-  return String(key);
+  return found ? found.label : String(key);
 }
 
 function readCompressedImageFile(file: File, maxDim = 900, quality = 0.78): Promise<string> {
@@ -505,7 +506,7 @@ const hasUserActedOnPost = (
   });
 };
 
-export default function ฟิวแทนHomePage() {
+export default function FiewTanHomePage() {
   const [lang, setLang] = useState<Lang>('th');
   const t = UI_COPY[lang];
 
@@ -588,6 +589,7 @@ export default function ฟิวแทนHomePage() {
   const [newPostLocation, setNewPostLocation] = useState('');
   const [newPostBudget, setNewPostBudget] = useState('');
   const [newPostDetails, setNewPostDetails] = useState('');
+  const [newPostCustomRole, setNewPostCustomRole] = useState('');
 
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
 
@@ -1240,6 +1242,7 @@ return () => {
     setNewPostLocation('');
     setNewPostBudget('');
     setNewPostDetails('');
+    setNewPostCustomRole('');
     setActiveTab('feed');
     showToast(lang === 'th' ? 'เผยแพร่โพสต์แล้ว' : 'Post published');
     pushNotification(
@@ -2181,21 +2184,52 @@ return () => {
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5">
-                    {(['sound_en', 'lighting', 'sound_cue', 'av_cue'] as const).map((catKey) => (
-                      <button
-                        key={catKey}
-                        type="button"
-                        onClick={() => setNewPostCategory(catKey)}
-                        className={`rounded-xl border py-1.5 text-xs font-bold ${
-                          newPostCategory === catKey
-                            ? 'ruby-neon-btn border-rose-300 text-white'
-                            : 'border-rose-500/25 bg-[#0A0609] text-neutral-300'
-                        }`}
-                      >
-                        {getCategoryLabel(catKey as CrewCategoryKey)}
-                      </button>
-                    ))}
+                    {(
+                          [
+                            'sound_en',
+                            'lighting',
+                            'sound_cue',
+                            'av_cue',
+                            'singer',
+                            'drummer',
+                            'guitarist',
+                            'bassist',
+                            'keyboardist',
+                            'other',
+                          ] as const
+                        ).map((catKey) => (
+                          <button
+                            key={catKey}
+                            type="button"
+                            onClick={() => setNewPostCategory(catKey)}
+                            className={`rounded-xl border py-2 px-2 text-xs font-extrabold ${
+                              newPostCategory === catKey
+                                ? 'ruby-neon-btn border-rose-300 text-white'
+                                : 'border-rose-500/25 bg-[#0A0609] text-neutral-300'
+                            }`}
+                          >
+                            {getCategoryLabel(catKey)}
+                          </button>
+                        ))}
                   </div>
+                      {newPostCategory === 'other' && (
+                        <div className="mt-2">
+                          <label className="block text-[11px] font-bold text-rose-100">
+                            {lang === 'th' ? 'ระบุตำแหน่งเพิ่มเติม (อื่นๆ)' : 'Specify Custom Role (Other)'}
+                          </label>
+                          <input
+                            type="text"
+                            value={newPostCustomRole}
+                            onChange={(e) => setNewPostCustomRole(e.target.value)}
+                            placeholder={
+                              lang === 'th'
+                                ? 'เช่น สเตจเมเนเจอร์, แซกโซโฟน, ทรัมเป็ต...'
+                                : 'e.g., Stage Manager, Saxophone, Trumpet...'
+                            }
+                            className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                          />
+                        </div>
+                      )}
 
                   <input
                     type="text"
