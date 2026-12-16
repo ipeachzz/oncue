@@ -1177,7 +1177,7 @@ return () => {
     ) {
       const adminAccount: UserAccount = {
         id: 'admin-01',
-        name: 'admin01',
+        name: 'Admin',
         username: 'admin01',
         email: 'admin01@oncue.app',
         role: 'admin',
@@ -1450,7 +1450,7 @@ return () => {
     const replyMsg: ChatMessage = {
       id: `chat-${Date.now()}`,
       threadUserId: selectedChatUserId,
-      senderName: 'admin01',
+      senderName: 'Admin',
       senderRole: 'admin',
       text: cleanText,
       sentAt: nowTime,
@@ -1461,7 +1461,7 @@ return () => {
     showToast(lang === 'th' ? `ตอบแชท ${targetUser?.name ?? ''} แล้ว` : 'Reply sent');
     pushNotification(
       lang === 'th' ? `แอดมินตอบแชทถึง ${targetUser?.name ?? 'ผู้ใช้'}` : 'Admin reply',
-      `admin01: "${cleanText}"`
+      `Admin: "${cleanText}"`
     );
   };
 
@@ -1914,7 +1914,7 @@ return () => {
                   className="ruby-sheen-card flex items-center gap-1.5 rounded-xl border border-rose-400/45 px-2.5 py-1.5 text-[11px] font-bold text-white"
                 >
                   <span className="max-w-[115px] truncate">
-                    <VerifiedName userId={currentUser.id} name={currentUser.name} />
+                    <VerifiedName userId={currentUser.id} name={isAdmin ? 'Admin' : currentUser.name} />
                   </span>
                   {unreadCount > 0 && (
                     <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white">
@@ -2589,9 +2589,11 @@ return () => {
                   <div className="ruby-sheen-card rounded-2xl border border-rose-500/35 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="rounded border border-rose-500/30 bg-[#0A0609] px-2 py-0.5 text-[10px] font-bold text-rose-300">
-                          {getCategoryLabel(currentUser.category)}
-                        </span>
+                        {!isAdmin && (
+                          <span className="rounded border border-rose-500/30 bg-[#0A0609] px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                            {getCategoryLabel(currentUser.category)}
+                          </span>
+                        )}
                         <h2 className="mt-1.5 text-base font-extrabold text-white">
                           <VerifiedName userId={currentUser.id} name={currentUser.name} />
                         </h2>
