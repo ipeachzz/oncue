@@ -1028,7 +1028,7 @@ return () => {
         : `Signed in as ${account.name}`
     );
 
-    if (supabase) {
+    if (supabase && currentUser && currentUser.role !== 'admin') {
       supabase
         .from('profiles')
         .upsert({
@@ -2610,6 +2610,7 @@ return () => {
 
 
 
+                    {!isAdmin && (
                     <div className="mt-3 grid grid-cols-2 gap-2 border-t border-rose-500/20 pt-3">
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5">
                         <p className="text-[10px] text-neutral-400">{t.avgRating}</p>
@@ -2624,9 +2625,11 @@ return () => {
                         </p>
                       </div>
                     </div>
+                    )}
                   </div>
 
-                  <form
+                  {!isAdmin && (
+<form
                     onSubmit={handleSaveProfile}
                     className="ruby-sheen-card space-y-3 rounded-2xl border border-rose-500/35 p-4"
                   >
@@ -2875,6 +2878,7 @@ return () => {
                       {isEditingProfile ? t.saveProfileBtn : 'แก้ไขโปรไฟล์'}
                     </button>
                   </form>
+                  )}
 
 
                 </>
@@ -2991,7 +2995,7 @@ return () => {
                           {t.selectChatUser}
                         </label>
                         <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
-                          {usersList.map((u) => (
+                          {usersList.filter((u) => u.role !== 'admin').map((u) => (
                             <button
                               key={u.id}
                               type="button"
@@ -3053,7 +3057,7 @@ return () => {
 
                   {adminCategory === 'users' && (
                     <div className="space-y-2.5">
-                      {usersList.map((u) => {
+                      {usersList.filter((u) => u.role !== 'admin').map((u) => {
                         const userCats =
                           Array.isArray(u.categories) && u.categories.length > 0
                             ? u.categories
