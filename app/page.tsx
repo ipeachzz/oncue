@@ -682,6 +682,18 @@ export default function FiewTanHomePage() {
     [currentUser, usersList]
   );
 
+  const isValidImageSrc = (val: unknown): val is string => {
+    if (typeof val !== 'string') return false;
+    const trimmed = val.trim();
+    if (!trimmed) return false;
+    return (
+      trimmed.startsWith('data:image/') ||
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('/')
+    );
+  };
+
   const pickUploadedImage = useCallback(
     (sourceObj: unknown, fallbackId?: string): string => {
       const obj = (sourceObj && typeof sourceObj === 'object' ? sourceObj : {}) as Record<string, unknown>;
@@ -695,7 +707,7 @@ export default function FiewTanHomePage() {
           const rawDraft = window.localStorage.getItem('feeltan_profile_draft');
           if (rawDraft) {
             const parsedDraft = JSON.parse(rawDraft) as Record<string, unknown>;
-            if (typeof parsedDraft.profileAvatarUrl === 'string') {
+            if (isValidImageSrc(parsedDraft.profileAvatarUrl)) {
               draftAvatar = parsedDraft.profileAvatarUrl.trim();
             }
           }
@@ -703,21 +715,17 @@ export default function FiewTanHomePage() {
       }
 
       const candidates: unknown[] = [
+        currentUser && targetId && currentUser.id === targetId ? profileAvatarUrl : '',
         obj.avatarUrl,
         obj.avatar_url,
         listObj.avatarUrl,
         listObj.avatar_url,
         currentUser && targetId && currentUser.id === targetId ? currentUser.avatarUrl : '',
-        currentUser && targetId && currentUser.id === targetId ? profileAvatarUrl : '',
         draftAvatar,
-        ...(Array.isArray(obj.bioImages) ? obj.bioImages : []),
-        ...(Array.isArray(obj.bio_images) ? obj.bio_images : []),
-        ...(Array.isArray(listObj.bioImages) ? listObj.bioImages : []),
-        ...(Array.isArray(listObj.bio_images) ? listObj.bio_images : []),
       ];
 
       for (const item of candidates) {
-        if (typeof item === 'string' && item.trim()) {
+        if (isValidImageSrc(item)) {
           return item.trim();
         }
       }
@@ -3545,19 +3553,20 @@ return () => {
       
                   <div className="mt-3 space-y-2.5">
                     <div className="flex items-center gap-3">
-                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
-                        {pickUploadedImage(viewingAdminUser, viewingAdminUser.id) ? (
+                      {pickUploadedImage(viewingAdminUser, viewingAdminUser.id) ? (
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-rose-500/30 bg-[#14090F]">
                           <img
                             src={pickUploadedImage(viewingAdminUser, viewingAdminUser.id)}
                             alt={viewingAdminUser.name}
                             onError={(e) => {
-                              console.warn('โหลดรูปโปรไฟล์แอดมินไม่สำเร็จ:', e.currentTarget.src.slice(0, 80));
-                              e.currentTarget.style.display = 'none';
+                              console.warn('รูปโปรไฟล์แอดมินโหลดไม่ได้:', e.currentTarget.src.slice(0, 80));
+                              const wrapper = e.currentTarget.parentElement;
+                              if (wrapper) wrapper.style.display = 'none';
                             }}
                             className="h-full w-full object-cover"
                           />
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
                     </div>
 
       {viewingPublicUser && (
@@ -3565,19 +3574,20 @@ return () => {
           <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-rose-500/35 bg-[#120A10] p-4 text-xs text-white shadow-2xl">
             <div className="flex items-start justify-between gap-2 border-b border-rose-500/20 pb-3">
               <div className="flex items-center gap-3">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-rose-400/50 bg-[#14090F]">
-                  {pickUploadedImage(viewingPublicUser, viewingPublicUser.id) ? (
+                {pickUploadedImage(viewingPublicUser, viewingPublicUser.id) ? (
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-rose-400/50 bg-[#14090F]">
                     <img
                       src={pickUploadedImage(viewingPublicUser, viewingPublicUser.id)}
                       alt={viewingPublicUser.name}
                       onError={(e) => {
-                        console.warn('โหลดรูปโปรไฟล์ไม่สำเร็จ:', e.currentTarget.src.slice(0, 80));
-                        e.currentTarget.style.display = 'none';
+                        console.warn('รูปโปรไฟล์สาธารณะโหลดไม่ได้:', e.currentTarget.src.slice(0, 80));
+                        const wrapper = e.currentTarget.parentElement;
+                        if (wrapper) wrapper.style.display = 'none';
                       }}
                       className="h-full w-full object-cover"
                     />
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
                 <div>
                   <h3 className="text-sm font-extrabold text-white">
                     <VerifiedName userId={viewingPublicUser.id} name={viewingPublicUser.name} />
