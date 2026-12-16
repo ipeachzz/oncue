@@ -315,21 +315,6 @@ const UI_COPY = {
 
 const INITIAL_USERS: UserAccount[] = [
   {
-    id: 'user-peach-cue',
-    name: 'พีช ซาวด์คิว',
-    username: 'peachcue',
-    email: 'peach@oncue.app',
-    role: 'crew',
-    category: 'sound_cue',
-    rateInfo: '3,500 - 5,000 บาท/คิว • ประสบการณ์ 5 ปี',
-    bio: 'ทีมงาน Sound Cue ปล่อยคิวเพลงและซาวด์หน้างาน ประสบการณ์ 5 ปี',
-    isBanned: false,
-    isVerified: true,
-    completedJobs: 6,
-    ratingSum: 29.0,
-    ratingAvg: 4.8,
-  },
-  {
     id: 'user-lightlab',
     name: 'LightLab Production',
     username: 'lightlab',
@@ -348,14 +333,6 @@ const INITIAL_USERS: UserAccount[] = [
 
 
 const INITIAL_CHATS: ChatMessage[] = [
-  {
-    id: 'chat-2',
-    threadUserId: 'user-peach-cue',
-    senderName: 'พีช ซาวด์คิว',
-    senderRole: 'crew',
-    text: 'ฝากรายละเอียดคิวซ้อม Sound Cue วันที่ 25 ด้วยนะครับ',
-    sentAt: '11:02',
-  },
   {
     id: 'chat-3',
     threadUserId: 'user-lightlab',
