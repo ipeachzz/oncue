@@ -114,6 +114,8 @@ const UI_COPY = {
     acceptJob: 'สมัครงาน',
     applySeekJob: 'จ้างงาน',
     acceptedBadge: 'กดสมัครงานแล้ว',
+    cancelApplyJob: 'ยกเลิกสมัครงาน',
+    applyCancelled: 'ยกเลิกการสมัครงานแล้ว',
     appliedBadge: 'กดจ้างแล้ว',
     applicantsCount: 'คนสมัครงาน',
     seekApplicantsCount: 'คนสมัคร',
@@ -224,6 +226,8 @@ const UI_COPY = {
     acceptJob: 'Accept Job',
     applySeekJob: 'Apply Now',
     acceptedBadge: 'Accepted',
+    cancelApplyJob: 'Cancel Application',
+    applyCancelled: 'Application cancelled',
     appliedBadge: 'Applied',
     applicantsCount: 'applied',
     seekApplicantsCount: 'applicants',
@@ -415,7 +419,7 @@ const hasUserActedOnPost = (
   return bookingsList.some((b) => {
     const bPostId = String(b.postId ?? b.post_id ?? "");
     if (bPostId !== String(postId)) return false;
-    const actorIds = [b.crewId, b.crew_id, b.hirerId, b.hirer_id, b.applicantId]
+    const actorIds = [b.crewId, b.crew_id, b.hirerId, b.hirer_id, b.crewId]
       .filter(Boolean)
       .map(String);
     return actorIds.includes(String(userId));
@@ -1628,11 +1632,37 @@ return () => {
 
     const alreadyApplied = hasUserActedOnPost(bookings, post.id, currentUser.id);
     if (alreadyApplied) {
-      showToast(
-        lang === 'th'
-          ? 'คุณกดสมัครรายการนี้ไปแล้ว รอผู้จ้างเลือกและยืนยัน'
-          : 'Already applied. Waiting for hirer confirmation.'
+      const matchingBookings = bookings.filter(
+        (b) =>
+          String(b.postId) === String(post.id) &&
+          String(b.crewId) === String(currentUser.id)
       );
+      setBookings((prev) => {
+        const nextBookings = prev.filter(
+          (b) =>
+            !(
+              String(b.postId) === String(post.id) &&
+              String(b.crewId) === String(currentUser.id)
+            )
+        );
+        safeSetStorage('feeltan_bookings', JSON.stringify(nextBookings));
+        return nextBookings;
+      });
+
+      if (supabase) {
+        for (const item of matchingBookings) {
+          if (item.id) {
+            void supabase.from('bookings').delete().eq('id', item.id);
+          }
+        }
+        void supabase
+          .from('bookings')
+          .delete()
+          .eq('post_id', post.id)
+          .eq('crew_id', currentUser.id);
+      }
+
+      showToast(t.applyCancelled);
       return;
     }
 
