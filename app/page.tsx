@@ -1690,7 +1690,42 @@ return () => {
       reviewText: '',
     };
 
-    setBookings((prev) => [booking, ...prev]);
+    setBookings((prev) => {
+      const nextBookings = [booking, ...prev];
+      safeSetStorage('feeltan_bookings', JSON.stringify(nextBookings));
+      return nextBookings;
+    });
+
+    const authorAlertTitle =
+      lang === 'th' ? 'มีคนสมัครงาน — รอคุณยืนยัน' : 'New Application — Awaiting Confirmation';
+    const authorAlertBody =
+      lang === 'th'
+        ? `${currentUser.name || currentUser.username} สมัครงาน "${post.title}" กรุณาตรวจสอบและยืนยันผู้สมัคร`
+        : `${currentUser.name || currentUser.username} applied to "${post.title}". Please review and confirm.`;
+
+    if (typeof pushNotification === 'function') {
+        pushNotification(authorAlertTitle, authorAlertBody);
+      }
+
+    if (supabase) {
+      const payload: Record<string, unknown> = {
+        title: authorAlertTitle,
+        message: authorAlertBody,
+        is_read: false,
+      };
+      if (typeof toValidUuid === 'function') {
+        payload.user_id = toValidUuid(String(post.authorId ?? ''));
+        payload.post_id = toValidUuid(String(post.id ?? ''));
+      } else {
+        payload.user_id = post.authorId;
+        payload.post_id = post.id;
+      }
+      void supabase.from('notifications').insert(payload).then(({ error }) => {
+        if (error) {
+          console.error('Notification insert error:', error.message);
+        }
+      });
+    }
     if (supabase) {
       supabase
         .from('bookings')
