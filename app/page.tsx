@@ -1671,7 +1671,7 @@ return () => {
     }
 
     const booking: JobBooking = {
-      id: `booking-${Date.now()}`,
+      id: (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : `booking-${Date.now()}`,
       postId: post.id,
       postType: post.postType,
       jobTitle: post.title,
@@ -1714,8 +1714,8 @@ return () => {
         is_read: false,
       };
       if (typeof toValidUuid === 'function') {
-        payload.user_id = toValidUuid(String(post.authorId ?? ''));
-        payload.post_id = toValidUuid(String(post.id ?? ''));
+        payload.user_id = post.authorId;
+          payload.post_id = post.id;
       } else {
         payload.user_id = post.authorId;
         payload.post_id = post.id;
@@ -1723,21 +1723,22 @@ return () => {
       void supabase.from('notifications').insert(payload).then(({ error }) => {
         if (error) {
           console.error('Notification insert error:', error.message);
+            showToast(lang === 'th' ? `ส่งแจ้งเตือนไม่สำเร็จ: ${error.message}` : `Notification failed: ${error.message}`);
         }
       });
     }
     if (supabase) {
       supabase
         .from('bookings')
-        .insert({
-          id: toValidUuid(booking.id),
-          post_id: toValidUuid(booking.postId),
+          .insert({
+            id: booking.id,
+            post_id: booking.postId,
           post_type: booking.postType,
           job_title: booking.jobTitle,
           category: booking.category,
-          hirer_id: toValidUuid(booking.hirerId),
+          hirer_id: booking.hirerId,
           hirer_name: booking.hirerName,
-          crew_id: toValidUuid(booking.crewId),
+          crew_id: booking.crewId,
           crew_name: booking.crewName,
           crew_bio: booking.crewBio,
           crew_rate_info: booking.crewRateInfo,
