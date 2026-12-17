@@ -615,7 +615,6 @@ export default function FiewTanHomePage() {
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
 
   const isAdmin = currentUser?.role === 'admin';
-  const isHirer = currentUser?.role === 'hirer' || isAdmin;
 
   useEffect(() => {
     if (!currentUser) return;
@@ -1782,10 +1781,10 @@ return () => {
 
   const handleHirerConfirmApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.confirmApplicant)) return;
-    if (!isHirer) {
-      showToast(lang === 'th' ? 'เฉพาะผู้จ้างงานเท่านั้นที่กดยืนยันได้' : 'Only hirers can confirm.');
-      return;
-    }
+    if (String(booking.hirerId) !== String(currentUser?.id)) {
+        showToast(lang === 'th' ? 'เฉพาะเจ้าของโพสต์เท่านั้นที่กดยืนยันได้' : 'Only the post owner can confirm.');
+        return;
+      }
 
     setBookings((prev) =>
       prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' } : b))
@@ -1807,10 +1806,10 @@ return () => {
 
   const handleHirerCancelApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.cancelApplicant)) return;
-    if (!isHirer) {
-      showToast(lang === 'th' ? 'เฉพาะผู้จ้างงานเท่านั้นที่จัดการได้' : 'Only hirers can manage.');
-      return;
-    }
+    if (String(booking.hirerId) !== String(currentUser?.id)) {
+        showToast(lang === 'th' ? 'เฉพาะเจ้าของโพสต์เท่านั้นที่กดยืนยันได้' : 'Only the post owner can confirm.');
+        return;
+      }
 
     setBookings((prev) => prev.filter((b) => b.id !== booking.id));
 
@@ -2344,7 +2343,7 @@ return () => {
                             <span className="text-[11px] font-extrabold text-rose-300">
                               {postApplicants.length} {countUnit}
                             </span>
-                            {isHirer && (
+                            {(currentUser?.role !== 'admin') && (
                               <button
                                 type="button"
                                 onClick={handleGoSelectApplicant}
@@ -2638,14 +2637,14 @@ return () => {
                             ★ {booking.crewRatingAvg.toFixed(1)}
                           </span>
                         </p>
-                        {isHirer && (
+                        {(currentUser?.role !== 'admin') && (
                           <p className="text-[10px] text-neutral-400">
                             {t.ratePrefix}: {booking.crewRateInfo || '-'}
                           </p>
                         )}
                       </div>
 
-                      {isHirer && (
+                      {(currentUser?.role !== 'admin') && (
                         <button
                           type="button"
                           onClick={() => setInspectingBooking(booking)}
@@ -2668,7 +2667,7 @@ return () => {
                     )}
 
                     <div className="flex flex-wrap justify-end gap-2 pt-1">
-                      {booking.status === 'pending_hirer' && isHirer && (
+                      {booking.status === 'pending_hirer' && (currentUser?.role !== 'admin') && (
                         <>
                           <button
                             type="button"
@@ -2697,7 +2696,7 @@ return () => {
                         </button>
                       )}
 
-                      {booking.status === 'pending_hirer_completion' && isHirer && (
+                      {booking.status === 'pending_hirer_completion' && (currentUser?.role !== 'admin') && (
                         <button
                           type="button"
                           onClick={() => setCompletingBooking(booking)}
@@ -3422,7 +3421,7 @@ return () => {
         )}
       </div>
 
-      {inspectingBooking && isHirer && (
+      {inspectingBooking && (currentUser?.role !== 'admin') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <div className="ruby-sheen-card w-full max-w-[380px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white">
             <div className="flex items-start justify-between gap-2">
