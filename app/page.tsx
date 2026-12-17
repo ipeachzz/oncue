@@ -2621,7 +2621,7 @@ return () => {
                             : 'bg-rose-950/80 text-rose-200'
                         }`}
                       >
-                        {booking.status === 'pending_hirer' && t.statusPendingHirer}
+                        {booking.status === 'pending_hirer' && (String(booking.hirerId) === String(currentUser?.id) ? (lang === 'th' ? 'รอคุณเลือกและยืนยันผู้สมัคร' : 'Awaiting your confirmation') : t.statusPendingHirer)}
                         {booking.status === 'confirmed' && t.statusConfirmed}
                         {booking.status === 'pending_hirer_completion' && t.statusPendingCompletion}
                         {booking.status === 'completed' && t.statusCompleted}
