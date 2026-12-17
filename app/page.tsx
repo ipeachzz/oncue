@@ -123,7 +123,9 @@ const UI_COPY = {
     viewApplicantProfile: 'ดูโปรไฟล์ผู้สมัคร',
     confirmApplicant: 'ยืนยันผู้สมัคร',
     cancelApplicant: 'ยกเลิกรายชื่อ',
+    editPostBtn: 'แก้ไขโพสต์',
     deletePost: 'ลบโพสต์',
+    notifyNewApplicantTitle: 'มีคนสมัครงานโพสต์ของคุณ',
     emptyPosts: 'ไม่มีรายการในตัวกรองนี้',
     navHome: 'หน้าหลัก',
     navPost: 'โพสต์',
@@ -235,7 +237,9 @@ const UI_COPY = {
     viewApplicantProfile: 'View Profile',
     confirmApplicant: 'Confirm User',
     cancelApplicant: 'Remove',
+    editPostBtn: 'Edit Post',
     deletePost: 'Delete',
+    notifyNewApplicantTitle: 'New Job Application',
     emptyPosts: 'No posts match this filter.',
     navHome: 'Home',
     navPost: 'Post',
@@ -2336,6 +2340,8 @@ return () => {
 
                           <div className="flex shrink-0 items-center gap-1.5">
                             {isAdmin && (
+                              <div className="flex items-center gap-1.5">
+                              <button type="button" onClick={() => setActiveTab('post')} className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300">{t.editPostBtn}</button>
                               <button
                                 type="button"
                                 onClick={() => handleAdminDeletePost(post.id, post.title)}
@@ -2343,6 +2349,7 @@ return () => {
                               >
                                 {t.deletePost}
                               </button>
+                              </div>
                             )}
 
                             {!post.isClosed && (
@@ -3077,6 +3084,7 @@ return () => {
                                 {formatDateRange(post.startDate, post.endDate)}
                               </p>
                             </div>
+                            <button type="button" onClick={() => setActiveTab('post')} className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300">{t.editPostBtn}</button>
                             <button
                               type="button"
                               onClick={() => handleAdminDeletePost(post.id, post.title)}
