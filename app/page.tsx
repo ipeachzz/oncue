@@ -2375,7 +2375,7 @@ return () => {
                           </div>
 
                           <div className="flex shrink-0 items-center gap-1.5">
-                            {isAdmin && (
+                            {String(post.authorId) === String(currentUser?.id) && (
                               <div className="flex items-center gap-1.5">
                               <button type="button" onClick={() => setActiveTab('post')} className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300">{t.editPostBtn}</button>
                               <button
