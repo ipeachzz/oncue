@@ -8,7 +8,6 @@ import { CompleteJobModal } from '@/components/CompleteJobModal';
 import { supabase } from '@/lib/supabase';
 
 type Lang = 'th' | 'en';
-type UserRole = 'hirer' | 'crew' | 'admin';
 type PostType = 'hire' | 'seek';
 type BookingStatus = 'pending_hirer' | 'confirmed' | 'pending_hirer_completion' | 'completed';
 type ActiveTab = 'feed' | 'post' | 'jobs' | 'account' | 'admin';
