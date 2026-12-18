@@ -70,13 +70,6 @@ interface JobBooking {
   completedAt?: number;
 }
 
-  id: string;
-  threadUserId: string;
-  senderName: string;
-  senderRole: UserRole;
-  text: string;
-  sentAt: string;
-}
 
 const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
