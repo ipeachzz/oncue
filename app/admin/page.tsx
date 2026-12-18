@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 
@@ -11,7 +11,7 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 const ADMIN_USERNAME = process.env.NEXT_PUBLIC_ADMIN_USERNAME ?? 'admin01';
 const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD ?? 'admin01';
 
-type AdminTab = 'posts' | 'users';
+type AdminTab = 'users' | 'posts' | 'bookings';
 
 interface ProfileRow {
   id: string;
@@ -36,6 +36,15 @@ interface PostRow {
   created_at?: string | null;
 }
 
+interface BookingRow {
+  id: string;
+  post_id?: string | null;
+  hirer_name?: string | null;
+  crew_name?: string | null;
+  status?: string | null;
+  created_at?: string | null;
+}
+
 export default function AdminPage() {
   const [authed, setAuthed] = useState(false);
   const [username, setUsername] = useState('');
@@ -45,6 +54,8 @@ export default function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('users');
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [posts, setPosts] = useState<PostRow[]>([]);
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [bookingsAvailable, setBookingsAvailable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -54,38 +65,48 @@ export default function AdminPage() {
     }
   }, []);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!supabase) {
-      setMessage('ยังไม่ได้ตั้งค่า NEXT_PUBLIC_SUPABASE_URL / ANON_KEY');
+      setMessage('ยังไม่ได้ตั้งค่า NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY');
       return;
     }
     setLoading(true);
     setMessage('');
     try {
-      const [{ data: profileData, error: pErr }, { data: postData, error: postErr }] =
-        await Promise.all([
-          supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-          supabase.from('posts').select('*').order('created_at', { ascending: false }),
-        ]);
+      const [profileRes, postRes, bookingRes] = await Promise.all([
+        supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+        supabase.from('posts').select('*').order('created_at', { ascending: false }),
+        supabase.from('bookings').select('*').order('created_at', { ascending: false }),
+      ]);
 
-      if (pErr) console.error('Load profiles error:', pErr);
-      if (postErr) console.error('Load posts error:', postErr);
+      if (profileRes.error) console.error('Load profiles error:', profileRes.error);
+      if (postRes.error) console.error('Load posts error:', postRes.error);
 
-      setUsers((profileData as ProfileRow[]) ?? []);
-      setPosts((postData as PostRow[]) ?? []);
-      if (pErr || postErr) {
-        setMessage(
-          `โหลดข้อมูลบางส่วนไม่สำเร็จ: ${pErr?.message ?? ''} ${postErr?.message ?? ''}`.trim()
-        );
+      setUsers((profileRes.data as ProfileRow[]) ?? []);
+      setPosts((postRes.data as PostRow[]) ?? []);
+
+      if (bookingRes.error) {
+        setBookingsAvailable(false);
+        setBookings([]);
+      } else {
+        setBookingsAvailable(true);
+        setBookings((bookingRes.data as BookingRow[]) ?? []);
+      }
+
+      const errs = [profileRes.error?.message, postRes.error?.message].filter(Boolean);
+      if (errs.length > 0) {
+        setMessage(`โหลดข้อมูลไม่ครบ: ${errs.join(' | ')}`);
       }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (authed) loadData();
-  }, [authed]);
+    if (authed) {
+      void loadData();
+    }
+  }, [authed, loadData]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,10 +129,7 @@ export default function AdminPage() {
   const toggleVerify = async (u: ProfileRow) => {
     if (!supabase) return;
     const nextVal = !Boolean(u.is_verified);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_verified: nextVal })
-      .eq('id', u.id);
+    const { error } = await supabase.from('profiles').update({ is_verified: nextVal }).eq('id', u.id);
     if (error) {
       setMessage(`อัปเดต Verified ไม่สำเร็จ: ${error.message}`);
       return;
@@ -122,10 +140,7 @@ export default function AdminPage() {
   const toggleBan = async (u: ProfileRow) => {
     if (!supabase) return;
     const nextVal = !Boolean(u.is_banned);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_banned: nextVal })
-      .eq('id', u.id);
+    const { error } = await supabase.from('profiles').update({ is_banned: nextVal }).eq('id', u.id);
     if (error) {
       setMessage(`อัปเดตสถานะแบนไม่สำเร็จ: ${error.message}`);
       return;
@@ -135,13 +150,23 @@ export default function AdminPage() {
 
   const deletePost = async (id: string) => {
     if (!supabase) return;
-    if (!confirm('ยืนยันลบโพสต์นี้?')) return;
+    if (!window.confirm('ยืนยันลบโพสต์นี้?')) return;
     const { error } = await supabase.from('posts').delete().eq('id', id);
     if (error) {
       setMessage(`ลบโพสต์ไม่สำเร็จ: ${error.message}`);
       return;
     }
     setPosts((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const updateBookingStatus = async (id: string, status: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('bookings').update({ status }).eq('id', id);
+    if (error) {
+      setMessage(`อัปเดตสถานะงานไม่สำเร็จ: ${error.message}`);
+      return;
+    }
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
   };
 
   if (!authed) {
@@ -199,11 +224,12 @@ export default function AdminPage() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
           <div>
             <h1 className="text-xl font-extrabold text-white">OnCue Admin Console</h1>
-            <p className="text-xs text-zinc-400">จัดการสมาชิกและโพสต์ทั้งหมดในระบบ</p>
+            <p className="text-xs text-zinc-400">จัดการสมาชิก โพสต์ และงานทั้งหมดในระบบ</p>
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={loadData}
+              type="button"
+              onClick={() => void loadData()}
               className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs hover:bg-zinc-800"
             >
               {loading ? 'กำลังโหลด...' : 'รีเฟรชข้อมูล'}
@@ -215,6 +241,7 @@ export default function AdminPage() {
               กลับหน้าเว็บ
             </Link>
             <button
+              type="button"
               onClick={handleLogout}
               className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-rose-300 hover:bg-zinc-700"
             >
@@ -229,8 +256,9 @@ export default function AdminPage() {
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
+            type="button"
             onClick={() => setTab('users')}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
               tab === 'users' ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
@@ -239,12 +267,22 @@ export default function AdminPage() {
             รายชื่อ User ({users.length})
           </button>
           <button
+            type="button"
             onClick={() => setTab('posts')}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
               tab === 'posts' ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
             }`}
           >
             โพสต์ทั้งหมด ({posts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('bookings')}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              tab === 'bookings' ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+            }`}
+          >
+            งาน / Bookings ({bookings.length})
           </button>
         </div>
 
@@ -293,13 +331,15 @@ export default function AdminPage() {
                       </td>
                       <td className="px-4 py-3 text-right space-x-2">
                         <button
-                          onClick={() => toggleVerify(u)}
+                          type="button"
+                          onClick={() => void toggleVerify(u)}
                           className="rounded border border-zinc-700 px-2.5 py-1 text-xs hover:bg-zinc-800"
                         >
                           {u.is_verified ? 'ยกเลิก Verify' : 'Verify'}
                         </button>
                         <button
-                          onClick={() => toggleBan(u)}
+                          type="button"
+                          onClick={() => void toggleBan(u)}
                           className="rounded border border-rose-800 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-950"
                         >
                           {u.is_banned ? 'ปลดแบน' : 'แบน'}
@@ -342,11 +382,56 @@ export default function AdminPage() {
                     {p.description && <p className="text-xs text-zinc-300">{p.description}</p>}
                   </div>
                   <button
-                    onClick={() => deletePost(p.id)}
+                    type="button"
+                    onClick={() => void deletePost(p.id)}
                     className="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-950"
                   >
                     ลบโพสต์
                   </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'bookings' && (
+          <div className="space-y-3">
+            {!bookingsAvailable ? (
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-8 text-center text-xs text-zinc-500">
+                ไม่พบตาราง bookings หรือ RLS ยังไม่อนุญาตให้อ่าน
+              </div>
+            ) : bookings.length === 0 ? (
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-8 text-center text-xs text-zinc-500">
+                ยังไม่มีรายการ bookings
+              </div>
+            ) : (
+              bookings.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4"
+                >
+                  <div className="space-y-1 text-xs">
+                    <div className="font-semibold text-white">Booking #{b.id}</div>
+                    <div className="text-zinc-400">
+                      {b.hirer_name || '-'} ↔ {b.crew_name || '-'} · สถานะ: {b.status || '-'}
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void updateBookingStatus(b.id, 'confirmed')}
+                      className="rounded border border-emerald-700 px-2.5 py-1 text-xs text-emerald-300 hover:bg-emerald-950"
+                    >
+                      ยืนยัน
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void updateBookingStatus(b.id, 'cancelled')}
+                      className="rounded border border-rose-800 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-950"
+                    >
+                      ยกเลิก
+                    </button>
+                  </div>
                 </div>
               ))
             )}

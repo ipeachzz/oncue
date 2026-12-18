@@ -606,7 +606,7 @@ export default function FiewTanHomePage() {
 
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
 
-  const isAdmin = (currentUser?.username ?? "").toLowerCase() === "admin";
+  const isAdmin = false;
 
   useEffect(() => {
     if (!currentUser) return;
@@ -1071,7 +1071,7 @@ return () => {
         : `Signed in as ${account.name}`
     );
 
-    if (supabase && account && (account.username ?? "").toLowerCase() !== "admin") {
+    if (supabase && account) {
       supabase
         .from('profiles')
         .upsert({
@@ -3116,7 +3116,7 @@ return () => {
                           {t.selectChatUser}
                         </label>
                         <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
-                          {usersList.filter((u) => (u.username ?? "").toLowerCase() !== "admin").map((u) => (
+                          {usersList.filter(() => true).map((u) => (
                             <button
                               key={u.id}
                               type="button"
@@ -3178,7 +3178,7 @@ return () => {
 
                   {adminCategory === 'users' && (
                     <div className="space-y-2.5">
-                      {usersList.filter((u) => (u.username ?? "").toLowerCase() !== "admin").map((u) => {
+                      {usersList.filter(() => true).map((u) => {
                         const userCats =
                           Array.isArray(u.categories) && u.categories.length > 0
                             ? u.categories
