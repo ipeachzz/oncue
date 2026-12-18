@@ -70,7 +70,6 @@ interface JobBooking {
   completedAt?: number;
 }
 
-interface ChatMessage {
   id: string;
   threadUserId: string;
   senderName: string;
