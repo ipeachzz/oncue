@@ -1084,7 +1084,7 @@ return () => {
         : `Signed in as ${account.name}`
     );
 
-    if (supabase && currentUser && currentUser.role !== 'admin') {
+    if (supabase && account && account.role !== 'admin') {
       supabase
         .from('profiles')
         .upsert({
@@ -1099,6 +1099,7 @@ return () => {
           is_verified: Boolean(account.isVerified),
         })
         .then(({ error }) => {
+          if (error) console.error('Profile upsert error:', error);
           if (error) {
             console.error('Auth profile upsert error:', error.message);
             showToast(
@@ -1457,7 +1458,7 @@ return () => {
         .from('posts')
         .insert({
           id: toValidUuid(String(created.id ?? "")),
-          author_id: currentUser.id,
+          author_id: toValidUuid(String(currentUser.id ?? "")),
           author_name: currentUser.name,
           author_role: currentUser.role,
           post_type: created.postType,
