@@ -310,8 +310,6 @@ const INITIAL_USERS: UserAccount[] = [
 ];
 
 
-const INITIAL_CHATS: ChatMessage[] = [
-];
 const EXTRA_CATEGORY_LABELS: Record<string, string> = {
   singer: 'นักร้อง',
   drummer: 'มือกลอง',
@@ -570,13 +568,11 @@ export default function FiewTanHomePage() {
   useEffect(() => {
     safeSetStorage("feeltan_bookings", JSON.stringify(bookings));
   }, [bookings]);
-  const [chats] = useState<ChatMessage[]>(INITIAL_CHATS);
   const [toastMsg, setToastMsg] = useState('');
 
   const [inspectingBooking, setInspectingBooking] = useState<JobBooking | null>(null);
   const [viewingPublicUser, setViewingPublicUser] = useState<UserAccount | null>(null);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<UserAccount | null>(null);
-  const [selectedChatUserId] = useState<string>(INITIAL_USERS[0]?.id ?? "");
 
   const [newPostType, setNewPostType] = useState<PostType>('hire');
   const [newPostCategory, setNewPostCategory] = useState<CrewCategoryKey>('sound_en');
