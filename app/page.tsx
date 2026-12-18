@@ -80,12 +80,6 @@ interface ChatMessage {
   sentAt: string;
 }
 
-
-const ADMIN_CREDENTIALS = {
-  username: 'admin01',
-  password: 'admin01',
-};
-
 const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 const UI_COPY = {
@@ -559,11 +553,6 @@ export default function FiewTanHomePage() {
   const [authError, setAuthError] = useState('');
   const [pendingActionMessage, setPendingActionMessage] = useState('');
 
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [adminUsernameInput, setAdminUsernameInput] = useState('');
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
-  const [adminAuthError, setAdminAuthError] = useState('');
-
   const [posts, setPosts] = useState<JobPost[]>([]);
   const [bookings, setBookings] = useState<JobBooking[]>([]);
 
@@ -1017,10 +1006,9 @@ return () => {
   };
 
   const openAdminModal = () => {
-    setAdminUsernameInput('');
-    setAdminPasswordInput('');
-    setAdminAuthError('');
-    setAdminModalOpen(true);
+    if (typeof window !== "undefined") {
+      window.location.href = "/admin";
+    }
   };
 
   const requireAuth = (actionLabel: string): boolean => {
@@ -1209,42 +1197,6 @@ return () => {
     }
 
     finalizeUserSession(matched, false);
-  };
-
-  const handleAdminLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (
-      adminUsernameInput.trim() === ADMIN_CREDENTIALS.username &&
-      adminPasswordInput === ADMIN_CREDENTIALS.password
-    ) {
-      const adminAccount: UserAccount = {
-        id: 'admin-01',
-        name: 'Admin',
-        username: 'admin01',
-        email: 'admin01@oncue.app',
-        category: 'sound_en',
-        rateInfo: 'Admin',
-        bio: 'Administrator',
-        isBanned: false,
-        isVerified: true,
-        completedJobs: 0,
-        ratingSum: 0,
-        ratingAvg: 5.0,
-      };
-      setCurrentUser(adminAccount);
-      setAdminUsernameInput('');
-      setAdminPasswordInput('');
-      setAdminAuthError('');
-      setAdminModalOpen(false);
-      setActiveTab('admin');
-      showToast(lang === 'th' ? 'เข้าสู่ระบบแอดมินสำเร็จ' : 'Admin login success');
-    } else {
-      setAdminAuthError(
-        lang === 'th'
-          ? 'Username หรือ Password แอดมินไม่ถูกต้อง'
-          : 'Invalid admin username or password.'
-      );
-    }
   };
 
   const handleConfirmDeleteUser = async (targetUser: UserAccount) => {
@@ -1463,31 +1415,6 @@ return () => {
             );
           }
         });
-    }
-  };
-
-  const handleAdminDeletePost = async (postId: string, postTitle: string) => {
-    if (!isAdmin) return;
-    const normalizedId = toValidUuid(postId);
-    setPosts((prev) => prev.filter((p) => p.id !== postId && p.id !== normalizedId));
-    setBookings((prev) => prev.filter((b) => b.postId !== postId && b.postId !== normalizedId));
-    showToast(lang === 'th' ? `ลบโพสต์ "${postTitle}" แล้ว` : `Deleted "${postTitle}"`);
-    pushNotification(lang === 'th' ? 'แอดมินลบโพสต์' : 'Post deleted', `"${postTitle}"`);
-    if (supabase) {
-      const targetIds = Array.from(new Set([postId, normalizedId].filter(Boolean)));
-      const { error: postDelErr } = await supabase.from('posts').delete().in('id', targetIds);
-      if (postDelErr) {
-        console.error('Admin delete post error:', postDelErr.message);
-        showToast(
-          lang === 'th'
-            ? `ลบโพสต์ในฐานข้อมูลไม่สำเร็จ: ${postDelErr.message}`
-            : `Failed to delete post in DB: ${postDelErr.message}`
-        );
-      }
-      const { error: bookingDelErr } = await supabase.from('bookings').delete().in('post_id', targetIds);
-      if (bookingDelErr) {
-        console.error('Admin delete post bookings error:', bookingDelErr.message);
-      }
     }
   };
 
@@ -2353,13 +2280,7 @@ return () => {
                             {String(post.authorId) === String(currentUser?.id) && (
                               <div className="flex items-center gap-1.5">
                               <button type="button" onClick={() => setActiveTab('post')} className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300">{t.editPostBtn}</button>
-                              <button
-                                type="button"
-                                onClick={() => handleAdminDeletePost(post.id, post.title)}
-                                className="rounded-xl border border-rose-400/60 bg-rose-950/80 px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:bg-rose-900"
-                              >
-                                {t.deletePost}
-                              </button>
+                              
                               </div>
                             )}
 
@@ -3096,13 +3017,7 @@ return () => {
                               </p>
                             </div>
                             <button type="button" onClick={() => setActiveTab('post')} className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300">{t.editPostBtn}</button>
-                            <button
-                              type="button"
-                              onClick={() => handleAdminDeletePost(post.id, post.title)}
-                              className="shrink-0 rounded-xl border border-rose-400/60 bg-rose-950/90 px-3 py-1.5 text-[11px] font-extrabold text-rose-100 hover:bg-rose-900"
-                            >
-                              {t.deletePost}
-                            </button>
+                            
                           </div>
                         ))
                       )}
@@ -3620,77 +3535,7 @@ return () => {
         </div>
       )}
 
-      {adminModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
-          <form
-            onSubmit={handleAdminLoginSubmit}
-            className="ruby-sheen-card w-full max-w-[360px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-rose-400">{t.modalAdmin}</h2>
-              <button
-                type="button"
-                onClick={() => setAdminModalOpen(false)}
-                className="rounded-lg border border-rose-500/30 bg-[#0A0609] px-2 py-1 text-xs text-neutral-400"
-              >
-                {t.close}
-              </button>
-            </div>
 
-            <div className="space-y-2.5">
-              <div>
-                <label className="block text-xs font-bold text-rose-100">{t.usernameLabel}</label>
-                <input
-                  type="text"
-                  autoComplete="off"
-                  value={adminUsernameInput}
-                  onChange={(e) => {
-                    setAdminUsernameInput(e.target.value);
-                    setAdminAuthError('');
-                  }}
-                  className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-rose-100">{t.passwordLabel}</label>
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={adminPasswordInput}
-                  onChange={(e) => {
-                    setAdminPasswordInput(e.target.value);
-                    setAdminAuthError('');
-                  }}
-                  className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {adminAuthError && (
-              <p className="rounded-lg border border-rose-400/50 bg-rose-950/60 px-3 py-1.5 text-xs text-rose-200">
-                {adminAuthError}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setAdminModalOpen(false)}
-                className="rounded-xl border border-rose-500/25 bg-[#14090F] px-3.5 py-2 text-xs font-bold text-neutral-300"
-              >
-                {t.cancel}
-              </button>
-              <button
-                type="submit"
-                className="ruby-neon-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white"
-              >
-                {t.confirmAdmin}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
 
       <CompleteJobModal
         isOpen={Boolean(completingBooking)}
