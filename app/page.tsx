@@ -21,7 +21,6 @@ interface UserAccount {
   username: string;
   password?: string;
   email: string;
-  role: UserRole;
   category: CrewCategoryKey;
   rateInfo: string;
   bio: string;
@@ -39,7 +38,6 @@ interface JobPost {
   id: string;
   authorId: string;
   authorName: string;
-  authorRole: UserRole;
   postType: PostType;
   category: CrewCategoryKey;
   title: string;
@@ -608,7 +606,7 @@ export default function FiewTanHomePage() {
 
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = (currentUser?.username ?? "").toLowerCase() === "admin";
 
   useEffect(() => {
     if (!currentUser) return;
@@ -759,7 +757,7 @@ export default function FiewTanHomePage() {
   );
 
   const handleOpenUserProfile = useCallback(
-    (userId?: string, fallbackName?: string, fallbackRole: UserRole = 'crew', fallbackCategory: CrewCategoryKey = 'sound_en') => {
+    (userId?: string, fallbackName?: string, fallbackCategory: CrewCategoryKey = 'sound_en') => {
       const matched =
         (userId && currentUser?.id === userId ? currentUser : undefined) ||
         (userId ? usersList.find((u) => u.id === userId) : undefined) ||
@@ -799,7 +797,6 @@ export default function FiewTanHomePage() {
         name: display,
         username: slug,
         email: '',
-        role: fallbackRole,
         category: fallbackCategory,
         rateInfo: '-',
         bio: '',
@@ -875,15 +872,12 @@ export default function FiewTanHomePage() {
             const emailStr = String(row.email ?? '').trim().toLowerCase();
             if (!emailStr) return;
             const existing = byEmail.get(emailStr);
-            const resolvedRole: UserRole =
-              row.role === 'hirer' ? 'hirer' : row.role === 'admin' ? 'admin' : 'crew';
             byEmail.set(emailStr, {
               id: String(row.id ?? existing?.id ?? `user-${emailStr}`),
               name: String(row.full_name ?? existing?.name ?? emailStr.split('@')[0]),
               username: String(row.username ?? existing?.username ?? emailStr.split('@')[0]),
               password: existing?.password,
               email: emailStr,
-              role: resolvedRole,
            bio: String(row.bio ?? existing?.bio ?? ''),
            bioImages: [
              String(
@@ -932,19 +926,12 @@ export default function FiewTanHomePage() {
             const completedAtMs = row.completed_at
               ? new Date(String(row.completed_at)).getTime()
               : undefined;
-            const resolvedRole: UserRole =
-              row.author_role === 'crew'
-                ? 'crew'
-                : row.author_role === 'admin'
-                ? 'admin'
-                : 'hirer';
             const resolvedPostType: PostType = row.post_type === 'seek' ? 'seek' : 'hire';
 
             return {
               id: String(row.id ?? ''),
               authorId: String(row.author_id ?? 'user'),
               authorName: String(row.author_name ?? 'ฟิวแทน User'),
-              authorRole: resolvedRole,
               postType: resolvedPostType,
               category: (CATEGORIES.some((c) => c.key !== 'all' && c.key === String(row.category))
                 ? String(row.category)
@@ -1046,7 +1033,7 @@ return () => {
       );
       return false;
     }
-    if (currentUser.isBanned && currentUser.role !== 'admin') {
+    if (currentUser.isBanned && !isAdmin) {
       showToast(lang === 'th' ? 'บัญชีถูกแบนโดยแอดมิน' : 'Account is banned');
       return false;
     }
@@ -1084,7 +1071,7 @@ return () => {
         : `Signed in as ${account.name}`
     );
 
-    if (supabase && account && account.role !== 'admin') {
+    if (supabase && account && (account.username ?? "").toLowerCase() !== "admin") {
       supabase
         .from('profiles')
         .upsert({
@@ -1092,7 +1079,6 @@ return () => {
           full_name: account.name ?? '',
           username: account.username ?? '',
           email: account.email ?? '',
-          role: account.role ?? 'crew',
           category: account.category ?? '',
           rate_info: account.rateInfo ?? '',
           bio: account.bio ?? '',
@@ -1181,7 +1167,6 @@ return () => {
         username: cleanUsername,
         password: cleanPassword,
         email: cleanEmail,
-        role: 'crew',
         category: 'sound_en',
         rateInfo: 'ตกลงหน้างาน',
         bio: 'ฟิวแทน Member',
@@ -1237,7 +1222,6 @@ return () => {
         name: 'Admin',
         username: 'admin01',
         email: 'admin01@oncue.app',
-        role: 'admin',
         category: 'sound_en',
         rateInfo: 'Admin',
         bio: 'Administrator',
@@ -1370,7 +1354,6 @@ return () => {
           email: normalizedEmail,
           username: currentUser.username,
           full_name: cleanName,
-          role: currentUser.role,
           category: primaryCategory,
           categories: cleanCategories,
           rate_info: cleanRate,
@@ -1428,7 +1411,6 @@ return () => {
       id: `post-${Date.now()}`,
       authorId: currentUser.id,
       authorName: currentUser.name,
-      authorRole: currentUser.role,
       postType: newPostType,
       category: newPostCategory,
       title: newPostTitle.trim(),
@@ -1460,7 +1442,6 @@ return () => {
           id: toValidUuid(String(created.id ?? "")),
           author_id: toValidUuid(String(currentUser.id ?? "")),
           author_name: currentUser.name,
-          author_role: currentUser.role,
           post_type: created.postType,
           category: created.category,
           title: created.title,
@@ -2035,7 +2016,7 @@ return () => {
                 <button
                   type="button"
                   onClick={() => {
-                    if (currentUser.role === 'admin') {
+                    if (isAdmin) {
                       setActiveTab('admin');
                     } else {
                       setActiveTab('account');
@@ -2338,7 +2319,7 @@ return () => {
                             <span className="text-[11px] font-extrabold text-rose-300">
                               {postApplicants.length} {countUnit}
                             </span>
-                            {(currentUser?.role !== 'admin') && (
+                            {(!isAdmin) && (
                               <button
                                 type="button"
                                 onClick={handleGoSelectApplicant}
@@ -2356,7 +2337,7 @@ return () => {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  handleOpenUserProfile(post.authorId, post.authorName, post.authorRole, post.category)
+                                  handleOpenUserProfile(post.authorId, post.authorName, post.category)
                                 }
                                 className="inline-flex items-center gap-1 text-left font-semibold text-rose-100 underline-offset-2 hover:text-rose-300 hover:underline"
                               >
@@ -2632,14 +2613,14 @@ return () => {
                             ★ {booking.crewRatingAvg.toFixed(1)}
                           </span>
                         </p>
-                        {(currentUser?.role !== 'admin') && (
+                        {(!isAdmin) && (
                           <p className="text-[10px] text-neutral-400">
                             {t.ratePrefix}: {booking.crewRateInfo || '-'}
                           </p>
                         )}
                       </div>
 
-                      {(currentUser?.role !== 'admin') && (
+                      {(!isAdmin) && (
                         <button
                           type="button"
                           onClick={() => setInspectingBooking(booking)}
@@ -2662,7 +2643,7 @@ return () => {
                     )}
 
                     <div className="flex flex-wrap justify-end gap-2 pt-1">
-                      {booking.status === 'pending_hirer' && (currentUser?.role !== 'admin') && (
+                      {booking.status === 'pending_hirer' && (!isAdmin) && (
                         <>
                           <button
                             type="button"
@@ -2681,7 +2662,7 @@ return () => {
                         </>
                       )}
 
-                      {booking.status === 'confirmed' && currentUser?.role === 'crew' && (
+                      {booking.status === 'confirmed' && Boolean(currentUser) && (
                         <button
                           type="button"
                           onClick={() => handleCrewFinishJob(booking.id)}
@@ -2691,7 +2672,7 @@ return () => {
                         </button>
                       )}
 
-                      {booking.status === 'pending_hirer_completion' && (currentUser?.role !== 'admin') && (
+                      {booking.status === 'pending_hirer_completion' && (!isAdmin) && (
                         <button
                           type="button"
                           onClick={() => setCompletingBooking(booking)}
@@ -3135,7 +3116,7 @@ return () => {
                           {t.selectChatUser}
                         </label>
                         <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
-                          {usersList.filter((u) => u.role !== 'admin').map((u) => (
+                          {usersList.filter((u) => (u.username ?? "").toLowerCase() !== "admin").map((u) => (
                             <button
                               key={u.id}
                               type="button"
@@ -3197,7 +3178,7 @@ return () => {
 
                   {adminCategory === 'users' && (
                     <div className="space-y-2.5">
-                      {usersList.filter((u) => u.role !== 'admin').map((u) => {
+                      {usersList.filter((u) => (u.username ?? "").toLowerCase() !== "admin").map((u) => {
                         const userCats =
                           Array.isArray(u.categories) && u.categories.length > 0
                             ? u.categories
@@ -3416,7 +3397,7 @@ return () => {
         )}
       </div>
 
-      {inspectingBooking && (currentUser?.role !== 'admin') && (
+      {inspectingBooking && (!isAdmin) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
           <div className="ruby-sheen-card w-full max-w-[380px] space-y-3 rounded-2xl border border-rose-400/50 p-4 text-white">
             <div className="flex items-start justify-between gap-2">
