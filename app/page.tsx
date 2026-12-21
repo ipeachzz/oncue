@@ -590,6 +590,7 @@ export default function FiewTanHomePage() {
   const [newPostCustomRole, setNewPostCustomRole] = useState('');
 
   const [completingBooking, setCompletingBooking] = useState<JobBooking | null>(null);
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
 
   const isAdmin = false;
 
@@ -647,6 +648,82 @@ export default function FiewTanHomePage() {
     const timer = setInterval(purgeExpiredPosts, 60 * 60 * 1000);
     return () => clearInterval(timer);
   }, [purgeExpiredPosts]);
+
+  const isPostOwner = useCallback(
+    (post: Pick<JobPost, 'authorId' | 'authorName'>) => {
+      if (!currentUser) return false;
+      const currentUuid = toValidUuid(String(currentUser.id ?? ''));
+      const postUuid = toValidUuid(String(post.authorId ?? ''));
+      const idMatch =
+        Boolean(currentUser.id && post.authorId && currentUser.id === post.authorId) ||
+        Boolean(currentUuid && postUuid && currentUuid === postUuid);
+      const nameMatch =
+        Boolean(currentUser.name && post.authorName) &&
+        currentUser.name.trim().toLowerCase() === post.authorName.trim().toLowerCase();
+      return idMatch || nameMatch;
+    },
+    [currentUser]
+  );
+  const handleStartEditPost = useCallback((post: JobPost) => {
+    setEditingPostId(post.id);
+    setNewPostType(post.postType);
+    setNewPostCategory(post.category);
+    setNewPostTitle(post.title);
+    setNewPostStartDate(post.startDate);
+    setNewPostEndDate(post.endDate);
+    setNewPostLocation(post.location === '-' ? '' : post.location);
+    setNewPostBudget(post.budget === '-' ? '' : post.budget);
+    setNewPostDetails(post.details);
+    setNewPostCustomRole('');
+    setActiveTab('post');
+  }, []);
+
+  const handleCancelEditPost = useCallback(() => {
+    setEditingPostId(null);
+    setNewPostTitle('');
+    setNewPostBudget('');
+    setNewPostDetails('');
+    setNewPostCustomRole('');
+  }, []);
+
+  const handleDeletePost = useCallback(
+    async (post: JobPost) => {
+      if (!isPostOwner(post)) return;
+      const confirmMsg =
+        lang === 'th'
+          ? `ยืนยันลบโพสต์ "${post.title}" ?`
+          : `Delete post "${post.title}"?`;
+      if (!window.confirm(confirmMsg)) return;
+
+      const prevPosts = posts;
+      setPosts((cur) => cur.filter((p) => p.id !== post.id));
+
+      if (supabase) {
+        const postUuid = toValidUuid(String(post.id ?? ''));
+        const { data, error } = await supabase
+          .from('posts')
+          .delete()
+          .eq('id', postUuid)
+          .select('id');
+        if (error || !data || data.length === 0) {
+          setPosts(prevPosts);
+          showToast(
+            lang === 'th'
+              ? `ลบโพสต์ไม่สำเร็จ: ${error?.message || 'ไม่พบแถวหรือไม่มีสิทธิ์ลบ'}`
+              : `Failed to delete post: ${error?.message || 'Not found or permission denied'}`
+          );
+          return;
+        }
+      }
+
+      if (editingPostId === post.id) {
+        handleCancelEditPost();
+      }
+      showToast(lang === 'th' ? 'ลบโพสต์แล้ว' : 'Post deleted');
+    },
+    [isPostOwner, lang, posts, editingPostId, handleCancelEditPost]
+  );
+
 
   const isUserVerified = useCallback(
     (userId?: string, displayName?: string) => {
@@ -1373,6 +1450,64 @@ return () => {
 
     const safeEndDate =
       newPostEndDate && newPostEndDate >= newPostStartDate ? newPostEndDate : newPostStartDate;
+
+    const resolvedCategory: CrewCategoryKey = (newPostCategory || 'sound_en') as CrewCategoryKey;
+    const trimmedTitle = newPostTitle.trim();
+    const effectiveEndDate = newPostEndDate || newPostStartDate;
+    if (editingPostId) {
+      const targetId = editingPostId;
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === targetId
+            ? {
+                ...p,
+                postType: newPostType,
+                category: resolvedCategory,
+                title: trimmedTitle,
+                startDate: newPostStartDate,
+                endDate: effectiveEndDate,
+                location: newPostLocation.trim() || '-',
+                budget: newPostBudget.trim() || '-',
+                details: newPostDetails.trim(),
+              }
+            : p
+        )
+      );
+      setEditingPostId(null);
+      setNewPostTitle('');
+      setNewPostBudget('');
+      setNewPostDetails('');
+      setNewPostCustomRole('');
+      setActiveTab('feed');
+      showToast(lang === 'th' ? 'บันทึกการแก้ไขโพสต์แล้ว' : 'Post updated');
+
+      if (supabase) {
+        const postUuid = toValidUuid(String(targetId));
+        const { data, error } = await supabase
+          .from('posts')
+          .update({
+            post_type: newPostType,
+            category: resolvedCategory,
+            title: trimmedTitle,
+            event_date: newPostStartDate,
+            start_date: newPostStartDate,
+            end_date: effectiveEndDate,
+            location: newPostLocation.trim() || '-',
+            budget: newPostBudget.trim() || '-',
+            details: newPostDetails.trim(),
+          })
+          .eq('id', postUuid)
+          .select('id');
+        if (error || !data || data.length === 0) {
+          showToast(
+            lang === 'th'
+              ? `อัปเดตโพสต์ไม่สำเร็จ: ${error?.message || 'ไม่พบแถวหรือไม่มีสิทธิ์แก้ไข'}`
+              : `Failed to update post: ${error?.message || 'Not found or permission denied'}`
+          );
+        }
+      }
+      return;
+    }
 
     const created: JobPost = {
       id: `post-${Date.now()}`,
@@ -2237,10 +2372,22 @@ return () => {
                           </div>
 
                           <div className="flex shrink-0 items-center gap-1.5">
-                            {String(post.authorId) === String(currentUser?.id) && (
+                            {isPostOwner(post) && (
                               <div className="flex items-center gap-1.5">
-                              <button type="button" onClick={() => setActiveTab('post')} className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300">{t.editPostBtn}</button>
-                              
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditPost(post)}
+                                  className="rounded-xl border border-rose-400/40 bg-[#1B0D14] px-2.5 py-2 text-[11px] font-extrabold text-rose-200 hover:border-rose-300"
+                                >
+                                  {t.editPostBtn}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeletePost(post)}
+                                  className="rounded-xl border border-rose-500/50 bg-[#2A0B14] px-2.5 py-2 text-[11px] font-extrabold text-rose-300 hover:bg-rose-950"
+                                >
+                                  {t.deletePost}
+                                </button>
                               </div>
                             )}
 
