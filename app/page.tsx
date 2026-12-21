@@ -1866,12 +1866,16 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
       return;
     }
 
-    setBookings((prev) =>
-      prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' } : b))
-    );
-    setPosts((prev) =>
-      prev.map((p) => (p.id === booking.postId ? { ...p, isClosed: true } : p))
-    );
+    setBookings((prev) => {
+      const next: JobBooking[] = prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' as const } : b));
+      safeSetStorage('feeltan_bookings', JSON.stringify(next));
+      return next;
+    });
+    setPosts((prev) => {
+      const nextPosts = prev.map((p) => (p.id === booking.postId ? { ...p, isClosed: true } : p));
+      safeSetStorage('feeltan_posts', JSON.stringify(nextPosts));
+      return nextPosts;
+    });
 
     showToast(
       lang === 'th'
@@ -2759,7 +2763,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                     )}
 
                     <div className="flex flex-wrap justify-end gap-2 pt-1">
-                      {booking.status === 'pending_hirer' && (!isAdmin) && (
+                      {booking.status === 'pending_hirer' && !isAdmin && isBookingHirer(booking, posts, currentUser) && (
                         <>
                           <button
                             type="button"
@@ -3242,26 +3246,30 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
 
             {inspectingBooking.status === 'pending_hirer' && (
               <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleHirerCancelApplicant(inspectingBooking);
-                    setInspectingBooking(null);
-                  }}
-                  className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-bold text-neutral-300"
-                >
-                  {t.cancelApplicant}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleHirerConfirmApplicant(inspectingBooking);
-                    setInspectingBooking(null);
-                  }}
-                  className="ruby-neon-btn rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-white"
-                >
-                  {t.confirmApplicant}
-                </button>
+                {!isAdmin && isBookingHirer(inspectingBooking, posts, currentUser) && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleHirerCancelApplicant(inspectingBooking);
+                        setInspectingBooking(null);
+                      }}
+                      className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-bold text-neutral-300"
+                    >
+                      {t.cancelApplicant}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleHirerConfirmApplicant(inspectingBooking);
+                        setInspectingBooking(null);
+                      }}
+                      className="ruby-neon-btn rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-white"
+                    >
+                      {t.confirmApplicant}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
