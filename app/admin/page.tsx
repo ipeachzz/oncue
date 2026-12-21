@@ -282,7 +282,7 @@ export default function AdminPage() {
             <div>
               <label className="block text-xs text-zinc-400 mb-1">Password</label>
               <input
-                type="password"
+                type="password" autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none"
