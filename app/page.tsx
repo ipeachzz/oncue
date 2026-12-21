@@ -2059,6 +2059,30 @@ useEffect(() => {
   };
 }, [currentUser?.id]);
 
+  const getAccountCompletedStats = (accountId: string) => {
+    const uid = String(accountId || '').trim().toLowerCase();
+    const completedList = bookings.filter((b) => {
+      if (b.status !== 'completed') return false;
+      const crewMatch = String(b.crewId || '').trim().toLowerCase() === uid;
+      const hirerMatch = String(b.hirerId || '').trim().toLowerCase() === uid;
+      return crewMatch || hirerMatch;
+    });
+    const rated = completedList.filter((b) => typeof b.ratingScore === 'number' && b.ratingScore > 0);
+    const avg =
+      rated.length > 0
+        ? Number(
+            (
+              rated.reduce((sum, b) => sum + Number(b.ratingScore || 0), 0) / rated.length
+            ).toFixed(1)
+          )
+        : 0;
+    return {
+      completedList,
+      completedCount: completedList.length,
+      avgRating: avg,
+    };
+  };
+
   const handleHirerConfirmApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.confirmApplicant)) return;
     if (!isBookingHirer(booking, posts, currentUser)) {
@@ -3209,6 +3233,33 @@ useEffect(() => {
                         {isEditingProfile ? 'กำลังแก้ไข' : 'ล็อกอยู่'}
                       </span>
                     </div>
+              {(() => {
+                const stats = getAccountCompletedStats(currentUser.id);
+                return (
+                  <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                    <div className="flex items-center justify-between text-xs text-white/80">
+                      <span>{t.avgRating}: ★ {stats.avgRating.toFixed(1)}</span>
+                      <span>{t.completedCount}: {stats.completedCount} {t.timesUnit}</span>
+                    </div>
+                    <div className="text-sm font-semibold text-white">งานที่ปิดจ็อบสมบูรณ์</div>
+                    {stats.completedList.length === 0 ? (
+                      <div className="text-xs text-white/50">ยังไม่มีงานที่ปิดจ็อบสมบูรณ์</div>
+                    ) : (
+                      stats.completedList.map((item) => (
+                        <div key={item.id} className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium text-white">{item.jobTitle}</span>
+                            <span className="text-amber-300">★ {Number(item.ratingScore ?? 0).toFixed(1)}</span>
+                          </div>
+                          <div className="mt-1 text-white/70">
+                            {item.reviewText ? item.reviewText : t.noReview}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
 
                     {/* กรอบรูปโปรไฟล์ที่อัปโหลดรูปเองได้ */}
                     <div className="flex items-center gap-3 rounded-xl border border-rose-500/25 bg-[#0A0609] p-3">
