@@ -2069,6 +2069,10 @@ return () => {
         .filter(Boolean);
       if (crewIds.some((id) => userIds.includes(id))) return true;
       const cName = String(b.crewName ?? rawB.crew_name ?? '').trim().toLowerCase();
+                        const bCrewIds = [b.crewId, rawB.crew_id]
+                          .map((v) => String(v ?? '').trim().toLowerCase())
+                          .filter(Boolean);
+                        if (bCrewIds.some((id) => userIds.includes(id))) return true;
       return Boolean(userName && cName && userName === cName);
     };
 
