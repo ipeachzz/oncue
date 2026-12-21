@@ -579,16 +579,34 @@ export default function FiewTanHomePage() {
       return;
     }
     const myId = String(currentUser.id);
-    const myBookingIds = new Set(
-      (bookings || [])
-        .filter((b) => {
-          const rec = b as unknown as Record<string, unknown>;
-          const ownerId = String(rec.user_id ?? rec.owner_id ?? rec.employer_id ?? rec.poster_id ?? '');
-          const applicantId = String(rec.applicant_id ?? rec.worker_id ?? rec.talent_id ?? rec.candidate_id ?? '');
-          return ownerId === myId || applicantId === myId;
-        })
-        .map((b) => String((b as unknown as Record<string, unknown>).id ?? ''))
+    const myBookingIds = Array.from(
+      new Set(
+        (bookings || [])
+          .filter((b) => {
+            const rec = b as unknown as Record<string, unknown>;
+            const ownerId = String(
+              rec.hirer_id ?? rec.user_id ?? rec.owner_id ?? rec.employer_id ?? rec.poster_id ?? ''
+            );
+            const applicantId = String(
+              rec.applicant_id ??
+                rec.worker_id ??
+                rec.talent_id ??
+                rec.candidate_id ??
+                ''
+            );
+            return ownerId === myId || applicantId === myId;
+          })
+          .map((b) => String((b as unknown as Record<string, unknown>).id ?? ''))
+          .filter((id) => id.length > 0)
+      )
     );
+
+    if (myBookingIds.length === 0) {
+      setUnreadCounts({});
+      return;
+    }
+
+    const myBookingSet = new Set(myBookingIds);
 
     const loadUnread = async () => {
       if (!supabase) return;
@@ -596,13 +614,14 @@ export default function FiewTanHomePage() {
         .from('chat_messages')
         .select('booking_id, sender_id')
         .eq('is_read', false)
-        .neq('sender_id', myId);
+        .neq('sender_id', myId)
+        .in('booking_id', myBookingIds);
       if (error || !data) return;
 
       const counts: Record<string, number> = {};
       for (const row of data) {
         const bId = String(row.booking_id);
-        if (myBookingIds.size > 0 && !myBookingIds.has(bId)) continue;
+        if (!myBookingSet.has(bId)) continue;
         counts[bId] = (counts[bId] ?? 0) + 1;
       }
       setUnreadCounts(counts);
@@ -620,7 +639,7 @@ export default function FiewTanHomePage() {
           const bId = String(row?.booking_id ?? '');
           const senderId = String(row?.sender_id ?? '');
           if (!bId || senderId === myId) return;
-          if (myBookingIds.size > 0 && !myBookingIds.has(bId)) return;
+          if (!myBookingSet.has(bId)) return;
           void loadUnread();
         }
       )
