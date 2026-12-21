@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef} from 'react';
 import { CategoryFilter, CATEGORIES, type CategoryKey, type CrewCategoryKey } from '@/components/CategoryFilter';
 import { CompleteJobModal } from '@/components/CompleteJobModal';
 import { supabase } from '@/lib/supabase';
@@ -1716,6 +1716,7 @@ return () => {
               };
               const next = [...filtered, mapped];
               safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        broadcastLiveSync('bookings_changed');
               return next;
             });
 
@@ -1739,6 +1740,7 @@ return () => {
                   : b
               );
               safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        broadcastLiveSync('bookings_changed');
               return next;
             });
 
@@ -1761,6 +1763,7 @@ return () => {
                   !(postId && crewId && String(b.postId) === postId && String(b.crewId) === crewId)
               );
               safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        broadcastLiveSync('bookings_changed');
               return next;
             });
 
@@ -1784,6 +1787,125 @@ return () => {
       void supabase.removeChannel(channel);
     };
   }, [currentUser?.id, lang, posts]);
+
+  const liveTabIdRef = useRef<string>(
+    `tab-${Math.random().toString(36).slice(2, 10)}`
+  );
+  const liveChannelRef = useRef<ReturnType<NonNullable<typeof supabase>['channel']> | null>(null);
+
+  const broadcastLiveSync = (
+    action: 'bookings_changed' | 'posts_changed' | 'full_sync',
+    payload?: Record<string, unknown>
+  ) => {
+    const ch = liveChannelRef.current;
+    if (!ch) return;
+    void ch.send({
+      type: 'broadcast',
+      event: 'live_sync',
+      payload: {
+        senderId: liveTabIdRef.current,
+        action,
+        at: Date.now(),
+        ...(payload ?? {}),
+      },
+    });
+  };
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    const refreshFromCloud = async () => {
+      try {
+        const [{ data: cloudPosts }, { data: cloudBookings }] = await Promise.all([
+          supabase.from('posts').select('*').order('created_at', { ascending: false }),
+          supabase.from('bookings').select('*').order('created_at', { ascending: false }),
+        ]);
+
+        if (Array.isArray(cloudPosts)) {
+          setPosts((prev) => {
+            const byId = new Map<string, JobPost>();
+            for (const p of prev) byId.set(String(p.id), p);
+            const next: JobPost[] = cloudPosts.map((row: Record<string, unknown>) => {
+              const id = String(row.id ?? '');
+              const existing = byId.get(id);
+              return {
+                ...(existing ?? ({} as JobPost)),
+                id,
+                title: String(row.title ?? existing?.title ?? ''),
+                postType: (row.post_type ?? row.postType ?? existing?.postType ?? 'hire') as JobPost['postType'],
+                category: (row.category ?? existing?.category ?? 'sound') as JobPost['category'],
+                authorId: String(row.author_id ?? row.authorId ?? existing?.authorId ?? ''),
+                authorName: String(row.author_name ?? row.authorName ?? existing?.authorName ?? ''),
+                isClosed: Boolean(row.is_closed ?? row.isClosed ?? existing?.isClosed ?? false),
+              };
+            });
+            safeSetStorage('feeltan_posts', JSON.stringify(next));
+            return next;
+          });
+        }
+
+        if (Array.isArray(cloudBookings)) {
+          setBookings((prev) => {
+            const byId = new Map<string, JobBooking>();
+            for (const b of prev) byId.set(String(b.id), b);
+            const next: JobBooking[] = cloudBookings.map((row: Record<string, unknown>) => {
+              const id = String(row.id ?? '');
+              const existing = byId.get(id);
+              return {
+                ...(existing ?? ({} as JobBooking)),
+                id,
+                postId: String(row.post_id ?? row.postId ?? existing?.postId ?? ''),
+                crewId: String(row.crew_id ?? row.crewId ?? existing?.crewId ?? ''),
+                hirerId: String(row.hirer_id ?? row.hirerId ?? existing?.hirerId ?? ''),
+                crewName: String(row.crew_name ?? row.crewName ?? existing?.crewName ?? 'ผู้สมัคร'),
+                jobTitle: String(row.job_title ?? row.jobTitle ?? existing?.jobTitle ?? 'โพสต์งาน'),
+                status: (String(row.status ?? existing?.status ?? 'pending_hirer')) as JobBooking['status'],
+              };
+            });
+            safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        broadcastLiveSync('bookings_changed');
+            return next;
+          });
+        }
+      } catch (err) {
+        console.error('Realtime refreshFromCloud failed:', err);
+      }
+    };
+
+    const channel = supabase
+      .channel('feeltan-live-sync')
+      .on('broadcast', { event: 'live_sync' }, (msg) => {
+        const data = msg.payload as { senderId?: string; message?: string; title?: string } | undefined;
+        if (!data || data.senderId === liveTabIdRef.current) return;
+        void refreshFromCloud();
+        if (data.message) {
+          showToast(data.message);
+          pushNotification(data.title || (lang === 'th' ? 'อัปเดตสด' : 'Live Sync'), data.message);
+        }
+      })
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'posts' },
+        () => {
+          void refreshFromCloud();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings' },
+        () => {
+          void refreshFromCloud();
+        }
+      )
+      .subscribe();
+
+    liveChannelRef.current = channel;
+
+    return () => {
+      liveChannelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+  }, [lang]);
 
 const handleAcceptOrApplyJob = (post: JobPost) => {
     const actionLabel = post.postType === 'seek' ? t.applySeekJob : t.acceptJob;
@@ -1994,11 +2116,13 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
     setBookings((prev) => {
       const next: JobBooking[] = prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' as const } : b));
       safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        broadcastLiveSync('bookings_changed');
       return next;
     });
     setPosts((prev) => {
       const nextPosts = prev.map((p) => (p.id === booking.postId ? { ...p, isClosed: true } : p));
       safeSetStorage('feeltan_posts', JSON.stringify(nextPosts));
+          broadcastLiveSync('posts_changed');
       return nextPosts;
     });
 
@@ -2038,6 +2162,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
       setBookings((prev) => {
         const next = prev.filter((b) => String(b.id) !== targetBookingId);
         safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        broadcastLiveSync('bookings_changed');
         return next;
       });
 
@@ -2047,6 +2172,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
             String(p.id) === targetPostId ? { ...p, isClosed: false } : p
           );
           safeSetStorage('feeltan_posts', JSON.stringify(nextPosts));
+          broadcastLiveSync('posts_changed');
           return nextPosts;
         });
       }
