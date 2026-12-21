@@ -1729,37 +1729,53 @@ return () => {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const resolveBookingCrewUuid = async (
-  client: NonNullable<typeof supabase>,
-  user: { id?: string; email?: string; name?: string }
-): Promise<string | null> => {
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const direct = sanitizeUuid(user?.id);
-  if (direct && uuidRegex.test(direct)) return direct;
+    client: NonNullable<typeof supabase>,
+    user: { id?: string; email?: string; name?: string; username?: string }
+  ): Promise<string | null> => {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const direct = sanitizeUuid(user?.id);
+    if (direct && uuidRegex.test(direct)) return direct;
 
-  try {
-    const { data: authData } = await client.auth.getUser();
-    const authId = sanitizeUuid(authData?.user?.id);
-    if (authId && uuidRegex.test(authId)) return authId;
-  } catch {
-    // ignore auth lookup error
-  }
-
-  const email = String(user?.email ?? '').trim().toLowerCase();
-  if (email && email.includes('@')) {
-    const { data, error } = await client
-      .from('profiles')
-      .select('id')
-      .ilike('email', email)
-      .limit(1)
-      .maybeSingle();
-    if (!error) {
-      const found = sanitizeUuid(data?.id);
-      if (found && uuidRegex.test(found)) return found;
+    try {
+      const { data: authData } = await client.auth.getUser();
+      const authId = sanitizeUuid(authData?.user?.id);
+      if (authId && uuidRegex.test(authId)) return authId;
+    } catch {
+      // ignore auth lookup error
     }
-  }
 
-  return null;
-};
+    const email = String(user?.email ?? '').trim().toLowerCase();
+    if (email && email.includes('@')) {
+      const { data: byEmail, error } = await client
+        .from('profiles')
+        .select('id')
+        .eq('email', email)
+        .limit(1)
+        .maybeSingle();
+      const foundEmail = !error ? sanitizeUuid(byEmail?.id) : null;
+      if (foundEmail && uuidRegex.test(foundEmail)) return foundEmail;
+    }
+
+    const username = String(user?.username ?? user?.name ?? '').trim();
+    if (username) {
+      const { data: byUser, error } = await client
+        .from('profiles')
+        .select('id')
+        .eq('username', username)
+        .limit(1)
+        .maybeSingle();
+      const foundUser = !error ? sanitizeUuid(byUser?.id) : null;
+      if (foundUser && uuidRegex.test(foundUser)) return foundUser;
+    }
+
+    const seed = email || username || String(user?.id ?? '').trim();
+    if (seed && typeof toValidUuid === 'function') {
+      const deterministic = sanitizeUuid(toValidUuid(seed));
+      if (deterministic && uuidRegex.test(deterministic)) return deterministic;
+    }
+
+    return null;
+  };
 
   const isBookingHirer = (
     booking: JobBooking & { hirer_id?: string; post_id?: string },
