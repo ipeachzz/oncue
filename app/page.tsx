@@ -2036,15 +2036,13 @@ return () => {
     };
   }, [lang]);
 
-const applyingPostIdsRef = (globalThis as { __feeltanApplyingPosts?: Set<string> }).__feeltanApplyingPosts ??= new Set<string>();
   const handleAcceptOrApplyJob = (post: JobPost) => {
-    const lockKey = `${String(currentUser?.id ?? '')}:${String(post.id ?? '')}`;
-    if (applyingPostIdsRef.has(lockKey)) return;
-    applyingPostIdsRef.add(lockKey);
-    window.setTimeout(() => applyingPostIdsRef.delete(lockKey), 900);
     const actionLabel = post.postType === 'seek' ? t.applySeekJob : t.acceptJob;
     if (!requireAuth(actionLabel)) return;
-    if (!currentUser) return;
+    if (!currentUser) {
+      showToast(lang === 'th' ? 'กรุณาเข้าสู่ระบบก่อนสมัครงาน' : 'Please sign in before applying.');
+      return;
+    }
 
     if (post.isClosed) {
       showToast(lang === 'th' ? 'โพสต์นี้ยืนยันผู้สมัครแล้ว' : 'Applicant has already been confirmed.');
