@@ -3124,16 +3124,6 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                       >
                         {booking.status === 'pending_hirer' && (String(booking.hirerId) === String(currentUser?.id) ? (lang === 'th' ? 'รอคุณเลือกและยืนยันผู้สมัคร' : 'Awaiting your confirmation') : t.statusPendingHirer)}
                         {booking.status === 'confirmed' && t.statusConfirmed}
-                        {booking.status === 'confirmed' && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveChatBooking(booking)}
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
-                          >
-                            <span>💬</span>
-                            <span>{lang === 'th' ? 'เปิดแชท' : 'Open Chat'}</span>
-                          </button>
-                        )}
                         {booking.status === 'pending_hirer_completion' && t.statusPendingCompletion}
                         {booking.status === 'completed' && t.statusCompleted}
                       </span>
@@ -3198,6 +3188,16 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                         </>
                       )}
 
+                        {booking.status === 'confirmed' && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveChatBooking(booking)}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                          >
+                            <span>💬</span>
+                            <span>{lang === 'th' ? 'เปิดแชท' : 'Open Chat'}</span>
+                          </button>
+                        )}
                       {booking.status === 'confirmed' && Boolean(currentUser) && (
                         <button
                           type="button"
