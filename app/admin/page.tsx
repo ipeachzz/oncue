@@ -21,6 +21,7 @@ interface ProfileRow {
   category?: string | null;
   is_verified?: boolean | null;
   is_banned?: boolean | null;
+  banned_until?: string | null;
   created_at?: string | null;
 }
 
@@ -139,13 +140,37 @@ export default function AdminPage() {
 
   const toggleBan = async (u: ProfileRow) => {
     if (!supabase) return;
-    const nextVal = !Boolean(u.is_banned);
-    const { error } = await supabase.from('profiles').update({ is_banned: nextVal }).eq('id', u.id);
+    const isCurrentlyBanned = Boolean(u.is_banned) && (!u.banned_until || new Date(u.banned_until).getTime() > Date.now());
+    if (isCurrentlyBanned) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_banned: false, banned_until: null })
+        .eq('id', u.id);
+      if (error) {
+        setMessage(`ปลดแบนไม่สำเร็จ: ${error.message}`);
+        return;
+      }
+      setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_banned: false, banned_until: null } : row)));
+      return;
+    }
+
+    const input = window.prompt('แบนกี่วัน? (ใส่ตัวเลข เช่น 1, 3, 7, 30 หรือใส่ 0 = แบนถาวร)', '7');
+    if (input === null) return;
+    const days = Number(input.trim());
+    if (!Number.isFinite(days) || days < 0) {
+      setMessage('กรุณาใส่จำนวนวันเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+      return;
+    }
+    const bannedUntil = days === 0 ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_banned: true, banned_until: bannedUntil })
+      .eq('id', u.id);
     if (error) {
       setMessage(`อัปเดตสถานะแบนไม่สำเร็จ: ${error.message}`);
       return;
     }
-    setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_banned: nextVal } : row)));
+    setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_banned: true, banned_until: bannedUntil } : row)));
   };
 
   const deleteUser = async (u: ProfileRow) => {

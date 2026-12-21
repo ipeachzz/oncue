@@ -23,6 +23,7 @@ interface UserAccount {
   rateInfo: string;
   bio: string;
   isBanned: boolean;
+  bannedUntil?: string | null;
   isVerified: boolean;
   completedJobs: number;
   ratingSum: number;
@@ -419,6 +420,19 @@ export default function FiewTanHomePage() {
 
   const [usersList, setUsersList] = useState<UserAccount[]>(INITIAL_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+
+  const getBanInfo = (user: Pick<UserAccount, 'isBanned' | 'bannedUntil'> | null | undefined) => {
+    if (!user?.isBanned) return { active: false, untilText: null as string | null };
+    const until = user.bannedUntil ? new Date(user.bannedUntil) : null;
+    if (until && !Number.isNaN(until.getTime()) && until.getTime() <= Date.now()) {
+      return { active: false, untilText: null as string | null };
+    }
+    const untilText =
+      until && !Number.isNaN(until.getTime())
+        ? until.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+        : null;
+    return { active: true, untilText };
+  };
 
   useEffect(() => {
     try {
@@ -872,7 +886,8 @@ export default function FiewTanHomePage() {
                 ? String(row.category)
                 : existing?.category ?? 'sound_en') as CrewCategoryKey,
               rateInfo: String(row.rate_info ?? existing?.rateInfo ?? 'ตกลงหน้างาน'),
-              isBanned: existing?.isBanned ?? false,
+              isBanned: Boolean(row.is_banned ?? existing?.isBanned ?? false),
+              bannedUntil: (row.banned_until as string | null | undefined) ?? existing?.bannedUntil ?? null,
               isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
               completedJobs: existing?.completedJobs ?? 0,
               ratingSum: existing?.ratingSum ?? 0,
@@ -1003,8 +1018,12 @@ return () => {
       );
       return false;
     }
-    if (currentUser.isBanned && !isAdmin) {
-      showToast(lang === 'th' ? 'บัญชีถูกแบนโดยแอดมิน' : 'Account is banned');
+    const banInfo = getBanInfo(currentUser);
+    if (banInfo.active && !isAdmin) {
+      const msg = banInfo.untilText
+        ? `บัญชีถูกระงับการใช้งานชั่วคราว (จะปลดล็อคอัตโนมัติวันที่ ${banInfo.untilText})`
+        : 'บัญชีถูกแบนถาวรโดยแอดมิน ไม่สามารถโพสต์หรือรับงานได้';
+      showToast(msg);
       return false;
     }
     return true;
@@ -1173,8 +1192,13 @@ return () => {
       return;
     }
 
-    if (matched.isBanned) {
-      setAuthError(lang === 'th' ? 'บัญชีนี้ถูกแบนโดยแอดมิน' : 'This account is banned.');
+    const matchedBan = getBanInfo(matched);
+    if (matchedBan.active) {
+      setAuthError(
+        matchedBan.untilText
+          ? `บัญชีนี้ถูกระงับชั่วคราว จะปลดล็อคอัตโนมัติวันที่ ${matchedBan.untilText}`
+          : 'บัญชีนี้ถูกแบนถาวรโดยแอดมิน'
+      );
       return;
     }
 
@@ -1765,6 +1789,20 @@ return () => {
 
   return (
     <div className="min-h-screen w-full bg-[#060508] text-white sm:py-4">
+      {(() => {
+        const ban = getBanInfo(currentUser);
+        if (!ban.active || isAdmin) return null;
+        return (
+          <div
+            data-feeltan-ban-banner="true"
+            className="w-full border-b border-rose-700/70 bg-rose-950/90 px-4 py-3 text-center text-sm text-rose-100"
+          >
+            {ban.untilText
+              ? `บัญชีของคุณถูกระงับการใช้งานชั่วคราว ไม่สามารถโพสต์หางานหรือรับงานได้ — ระบบจะปลดล็อคอัตโนมัติวันที่ ${ban.untilText}`
+              : 'บัญชีของคุณถูกแบนถาวรโดยแอดมิน ไม่สามารถโพสต์หางานหรือรับงานได้'}
+          </div>
+        );
+      })()}
       <div className="ruby-neon-shell relative mx-auto flex min-h-screen w-full max-w-[430px] flex-col overflow-x-hidden pb-24 sm:min-h-[calc(100vh-2rem)] sm:rounded-[32px] sm:border sm:border-rose-500/30">
         <header className="sticky top-0 z-30 border-b border-rose-500/20 bg-[#0A0609]/90 px-3.5 py-2.5 backdrop-blur-md">
           <div className="flex items-center justify-between gap-2">
