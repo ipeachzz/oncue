@@ -431,6 +431,10 @@ export default function FiewTanHomePage() {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+  const totalUnreadBookings = useMemo(
+    () => Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0),
+    [unreadCounts]
+  );
 
   useEffect(() => {
     if (!supabase || !currentUser) return;
@@ -3637,7 +3641,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                 }`}
               >
                 {t.navJobs} ({bookings.length})
-              </button>
+              {totalUnreadBookings > 0 && (<span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">{totalUnreadBookings > 99 ? '99+' : totalUnreadBookings}</span>)}</button>
 
               <button
                 type="button"
