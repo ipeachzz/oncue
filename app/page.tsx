@@ -397,21 +397,6 @@ const sanitizeUuid = (value: unknown): string | null => {
   return UUID_REGEX.test(s) ? s : null;
 };
 
-const hasUserActedOnPost = (
-  bookingsList: Array<{ postId?: string; post_id?: string; crewId?: string; crew_id?: string; hirerId?: string; hirer_id?: string; applicantId?: string }>,
-  postId: string,
-  userId?: string | null
-): boolean => {
-  if (!userId) return false;
-  return bookingsList.some((b) => {
-    const bPostId = String(b.postId ?? b.post_id ?? "");
-    if (bPostId !== String(postId)) return false;
-    const actorIds = [b.crewId, b.crew_id, b.hirerId, b.hirer_id, b.crewId]
-      .filter(Boolean)
-      .map(String);
-    return actorIds.includes(String(userId));
-  });
-};
 
 export default function FiewTanHomePage() {
   const [lang, setLang] = useState<Lang>('th');
@@ -2035,7 +2020,12 @@ return () => {
     };
   }, [lang]);
 
-const handleAcceptOrApplyJob = (post: JobPost) => {
+const applyingPostIdsRef = (globalThis as { __feeltanApplyingPosts?: Set<string> }).__feeltanApplyingPosts ??= new Set<string>();
+  const handleAcceptOrApplyJob = (post: JobPost) => {
+    const lockKey = `${String(currentUser?.id ?? '')}:${String(post.id ?? '')}`;
+    if (applyingPostIdsRef.has(lockKey)) return;
+    applyingPostIdsRef.add(lockKey);
+    window.setTimeout(() => applyingPostIdsRef.delete(lockKey), 900);
     const actionLabel = post.postType === 'seek' ? t.applySeekJob : t.acceptJob;
     if (!requireAuth(actionLabel)) return;
     if (!currentUser) return;
@@ -2069,9 +2059,7 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
       return Boolean(userName && cName && userName === cName);
     };
 
-    const alreadyApplied =
-      hasUserActedOnPost(bookings, post.id, currentUser.id) ||
-      bookings.some(isMyBooking);
+    const alreadyApplied = bookings.some(isMyBooking);
 
     if (alreadyApplied) {
       const matchingBookings = bookings.filter(isMyBooking);
@@ -2127,8 +2115,12 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
     };
 
     setBookings((prev) => {
-      const nextBookings = [booking, ...prev];
-      safeSetStorage('feeltan_bookings', JSON.stringify(nextBookings));
+      const filtered = prev.filter((b) => !isMyBooking(b));
+      const nextBookings = [booking, ...filtered];
+      const activeUid = String(currentUser?.id ?? '').trim();
+      if (activeUid) {
+        safeSetStorage(`feeltan_bookings_${activeUid}`, JSON.stringify(nextBookings));
+      }
       return nextBookings;
     });
 
