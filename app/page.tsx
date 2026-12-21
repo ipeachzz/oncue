@@ -1780,6 +1780,7 @@ return () => {
                   String(p.authorId ?? (p as { author_id?: string }).author_id ?? '') === myId
               ));
           const isMyBooking = Boolean(myId) && crewId === myId;
+          if (!myId || (!isMyPost && !isMyBooking)) return;
 
           if (eventType === 'INSERT') {
             setBookings((prev) => {
@@ -1804,7 +1805,7 @@ return () => {
                 status: (status as JobBooking['status']) || existing?.status || 'pending_hirer',
               };
               const next = [...filtered, mapped];
-              safeSetStorage('feeltan_bookings', JSON.stringify(next));
+              const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
         broadcastLiveSync('bookings_changed');
               return next;
             });
@@ -1828,7 +1829,7 @@ return () => {
                   ? { ...b, status: (status as JobBooking['status']) || b.status }
                   : b
               );
-              safeSetStorage('feeltan_bookings', JSON.stringify(next));
+              const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
         broadcastLiveSync('bookings_changed');
               return next;
             });
@@ -1851,7 +1852,7 @@ return () => {
                   String(b.id) !== rowId &&
                   !(postId && crewId && String(b.postId) === postId && String(b.crewId) === crewId)
               );
-              safeSetStorage('feeltan_bookings', JSON.stringify(next));
+              const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
         broadcastLiveSync('bookings_changed');
               return next;
             });
@@ -1951,7 +1952,7 @@ return () => {
                 status: (String(row.status ?? existing?.status ?? 'pending_hirer')) as JobBooking['status'],
               };
             });
-            safeSetStorage('feeltan_bookings', JSON.stringify(next));
+            const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
         broadcastLiveSync('bookings_changed');
             return next;
           });
@@ -2241,7 +2242,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
 
     setBookings((prev) => {
       const next: JobBooking[] = prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' as const } : b));
-      safeSetStorage('feeltan_bookings', JSON.stringify(next));
+      const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
         broadcastLiveSync('bookings_changed');
       return next;
     });
@@ -2324,7 +2325,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
 
       setBookings((prev) => {
         const next = prev.filter((b) => String(b.id) !== targetBookingId);
-        safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
         broadcastLiveSync('bookings_changed');
         return next;
       });
