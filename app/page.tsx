@@ -1930,7 +1930,10 @@ return null;
           post_type: newBooking.postType,
           job_title: newBooking.jobTitle,
           category: newBooking.category,
-          hirer_id: sanitizeUuid(newBooking.hirerId),
+          hirer_id:
+            sanitizeUuid(newBooking.hirerId) ||
+            sanitizeUuid(String((post as unknown as Record<string, unknown>).authorId ?? (post as unknown as Record<string, unknown>).author_id ?? '')) ||
+            null,
           hirer_name: newBooking.hirerName,
           crew_id: resolvedCrewUuid,
           crew_name: newBooking.crewName,
@@ -2000,10 +2003,21 @@ return null;
       return;
     }
 
+    const ownedPostIds = new Set(
+      posts
+        .filter((p) => {
+          const rec = p as unknown as Record<string, unknown>;
+          const aid = String(rec.authorId ?? rec.author_id ?? '').trim().toLowerCase();
+          return aid && aid === normalizedId;
+        })
+        .map((p) => String(p.id))
+    );
+
     const filtered = data.filter((row: Record<string, unknown>) => {
       const hId = String(row.hirer_id ?? row.hirerId ?? '').trim().toLowerCase();
       const cId = String(row.crew_id ?? row.crewId ?? '').trim().toLowerCase();
-      return hId === normalizedId || cId === normalizedId;
+      const pId = String(row.post_id ?? row.postId ?? '');
+      return hId === normalizedId || cId === normalizedId || (pId && ownedPostIds.has(pId));
     });
 
     const mapped: JobBooking[] = filtered.map((row: Record<string, unknown>) => ({
