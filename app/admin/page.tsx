@@ -59,6 +59,10 @@ export default function AdminPage() {
   const [bookingsAvailable, setBookingsAvailable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [banTargetUser, setBanTargetUser] = useState<ProfileRow | null>(null);
+  const [banUntilInput, setBanUntilInput] = useState('');
+  const [banPermanent, setBanPermanent] = useState(false);
+  const [banSubmitting, setBanSubmitting] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && sessionStorage.getItem('oncue_admin_authed') === '1') {
@@ -138,10 +142,21 @@ export default function AdminPage() {
     setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_verified: nextVal } : row)));
   };
 
+  const toDatetimeLocalValue = (daysFromNow: number) => {
+    const d = new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const isUserCurrentlyBanned = (u: ProfileRow) => {
+    if (!u.is_banned) return false;
+    if (!u.banned_until) return true;
+    return new Date(u.banned_until).getTime() > Date.now();
+  };
+
   const toggleBan = async (u: ProfileRow) => {
     if (!supabase) return;
-    const isCurrentlyBanned = Boolean(u.is_banned) && (!u.banned_until || new Date(u.banned_until).getTime() > Date.now());
-    if (isCurrentlyBanned) {
+    if (isUserCurrentlyBanned(u)) {
       const { error } = await supabase
         .from('profiles')
         .update({ is_banned: false, banned_until: null })
@@ -150,27 +165,58 @@ export default function AdminPage() {
         setMessage(`ปลดแบนไม่สำเร็จ: ${error.message}`);
         return;
       }
-      setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_banned: false, banned_until: null } : row)));
+      setUsers((prev) =>
+        prev.map((row) => (row.id === u.id ? { ...row, is_banned: false, banned_until: null } : row))
+      );
+      setMessage('ปลดแบนเรียบร้อยแล้ว');
       return;
     }
 
-    const input = window.prompt('แบนกี่วัน? (ใส่ตัวเลข เช่น 1, 3, 7, 30 หรือใส่ 0 = แบนถาวร)', '7');
-    if (input === null) return;
-    const days = Number(input.trim());
-    if (!Number.isFinite(days) || days < 0) {
-      setMessage('กรุณาใส่จำนวนวันเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
-      return;
+    setBanPermanent(false);
+    setBanUntilInput(toDatetimeLocalValue(7));
+    setBanTargetUser(u);
+  };
+
+  const confirmBan = async () => {
+    if (!supabase || !banTargetUser) return;
+    let bannedUntilIso: string | null = null;
+
+    if (!banPermanent) {
+      if (!banUntilInput) {
+        setMessage('กรุณาเลือกวันที่และเวลาที่จะปลดล็อค');
+        return;
+      }
+      const parsed = new Date(banUntilInput);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        setMessage('วันและเวลาปลดล็อคต้องเป็นอนาคต');
+        return;
+      }
+      bannedUntilIso = parsed.toISOString();
     }
-    const bannedUntil = days === 0 ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+    setBanSubmitting(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ is_banned: true, banned_until: bannedUntil })
-      .eq('id', u.id);
+      .update({ is_banned: true, banned_until: bannedUntilIso })
+      .eq('id', banTargetUser.id);
+    setBanSubmitting(false);
+
     if (error) {
       setMessage(`อัปเดตสถานะแบนไม่สำเร็จ: ${error.message}`);
       return;
     }
-    setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_banned: true, banned_until: bannedUntil } : row)));
+
+    setUsers((prev) =>
+      prev.map((row) =>
+        row.id === banTargetUser.id ? { ...row, is_banned: true, banned_until: bannedUntilIso } : row
+      )
+    );
+    setMessage(
+      bannedUntilIso
+        ? `แบนผู้ใช้เรียบร้อย (ปลดล็อคอัตโนมัติ ${new Date(bannedUntilIso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })})`
+        : 'แบนผู้ใช้แบบถาวรเรียบร้อย'
+    );
+    setBanTargetUser(null);
   };
 
   const deleteUser = async (u: ProfileRow) => {
@@ -251,6 +297,78 @@ export default function AdminPage() {
             </Link>
           </div>
         </div>
+      {banTargetUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-zinc-100 shadow-2xl">
+            <h2 className="text-lg font-semibold">กำหนดเวลาแบนผู้ใช้</h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              บัญชี: <span className="text-white">{banTargetUser.username || banTargetUser.email || banTargetUser.id}</span>
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {[1, 3, 7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => {
+                      setBanPermanent(false);
+                      setBanUntilInput(toDatetimeLocalValue(d));
+                    }}
+                    className="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs hover:bg-zinc-700"
+                  >
+                    +{d} วัน
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-zinc-200">
+                <input
+                  type="checkbox"
+                  checked={banPermanent}
+                  onChange={(e) => setBanPermanent(e.target.checked)}
+                  className="h-4 w-4 accent-rose-500"
+                />
+                แบนถาวร (ไม่กำหนดวันปลดล็อค)
+              </label>
+
+              {!banPermanent && (
+                <div>
+                  <label className="mb-1 block text-xs text-zinc-400">
+                    วันและเวลาที่ปลดล็อคอัตโนมัติ
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={banUntilInput}
+                    onChange={(e) => setBanUntilInput(e.target.value)}
+                    className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={banSubmitting}
+                onClick={() => setBanTargetUser(null)}
+                className="rounded border border-zinc-700 px-3.5 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                disabled={banSubmitting}
+                onClick={() => void confirmBan()}
+                className="rounded bg-rose-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                {banSubmitting ? 'กำลังบันทึก...' : 'ยืนยันแบน'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       </main>
     );
   }
@@ -379,7 +497,7 @@ export default function AdminPage() {
                           onClick={() => void toggleBan(u)}
                           className="rounded border border-rose-800 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-950"
                         >
-                          {u.is_banned ? 'ปลดแบน' : 'แบน'}
+                          {isUserCurrentlyBanned(u) ? 'ปลดแบน' : 'แบน'}
                         </button>
                         <button
                           type="button"
