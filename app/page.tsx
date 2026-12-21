@@ -1897,11 +1897,32 @@ return () => {
           void refreshFromCloud();
         }
       )
-      .subscribe();
+      .subscribe((status, err) => {
+        if (status === 'SUBSCRIBED') {
+          void refreshFromCloud();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || err) {
+          console.warn('Realtime live-sync status:', status, err);
+        }
+      });
+
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshFromCloud();
+      }
+    }, 3000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshFromCloud();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     liveChannelRef.current = channel;
 
     return () => {
+      window.clearInterval(pollTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
       liveChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
