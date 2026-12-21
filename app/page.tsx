@@ -436,7 +436,7 @@ export default function FiewTanHomePage() {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem("oncue_current_user");
+      const raw = (window.localStorage.getItem("feeltan_current_user") || window.localStorage.getItem("oncue_current_user"));
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object" && parsed.id) {
@@ -499,9 +499,9 @@ export default function FiewTanHomePage() {
   useEffect(() => {
     try {
       if (currentUser) {
-        safeSetStorage("oncue_current_user", JSON.stringify(currentUser));
+        safeSetStorage("feeltan_current_user", JSON.stringify(currentUser));
       } else {
-        window.localStorage.removeItem("oncue_current_user");
+        window.localStorage.removeItem("feeltan_current_user"); window.localStorage.removeItem("oncue_current_user");
       }
     } catch {}
   }, [currentUser]);
@@ -775,7 +775,7 @@ export default function FiewTanHomePage() {
         return;
       }
 
-      const display = (fallbackName || 'สมาชิก oncue').trim();
+      const display = (fallbackName || 'สมาชิก feeltan').trim();
       const slug = display.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'member';
       setViewingPublicUser({
         id: userId || `user-${slug}`,
@@ -1287,7 +1287,7 @@ return () => {
     };
 
     setCurrentUser(updatedUser);
-    safeSetStorage('oncue_current_user', JSON.stringify(updatedUser));
+    safeSetStorage('feeltan_current_user', JSON.stringify(updatedUser));
 
     setUsersList((prev) => {
       const nextList = prev.map((u) => {

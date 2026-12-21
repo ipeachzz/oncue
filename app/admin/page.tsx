@@ -65,7 +65,7 @@ export default function AdminPage() {
   const [banSubmitting, setBanSubmitting] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem('oncue_admin_authed') === '1') {
+    if (typeof window !== 'undefined' && (sessionStorage.getItem('feeltan_admin_authed') === '1' || sessionStorage.getItem('oncue_admin_authed') === '1')) {
       setAuthed(true);
     }
   }, []);
@@ -118,7 +118,7 @@ export default function AdminPage() {
     if (username.trim() === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
       setAuthed(true);
       setAuthError('');
-      sessionStorage.setItem('oncue_admin_authed', '1');
+      sessionStorage.setItem('feeltan_admin_authed', '1');
     } else {
       setAuthError('ชื่อผู้ใช้หรือรหัสผ่านแอดมินไม่ถูกต้อง');
     }
@@ -126,7 +126,7 @@ export default function AdminPage() {
 
   const handleLogout = () => {
     setAuthed(false);
-    sessionStorage.removeItem('oncue_admin_authed');
+    sessionStorage.removeItem('feeltan_admin_authed'); sessionStorage.removeItem('oncue_admin_authed');
     setUsername('');
     setPassword('');
   };
