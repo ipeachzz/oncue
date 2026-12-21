@@ -2163,6 +2163,68 @@ useEffect(() => {
 
   };
 
+  const handleCancelMyApplication = async (post: JobPost) => {
+    if (!requireAuth(t.cancelApplyJob) || !currentUser) return;
+
+    const myIds = [currentUser.id, currentUser.email, currentUser.name]
+      .map((v) => String(v ?? '').trim().toLowerCase())
+      .filter(Boolean);
+
+    const targets = bookings.filter((b) => {
+      if (String(b.postId) !== String(post.id)) return false;
+      const rawB = b as unknown as Record<string, unknown>;
+      const crewIds = [b.crewId, rawB.crew_id, b.crewName]
+        .map((v) => String(v ?? '').trim().toLowerCase())
+        .filter(Boolean);
+      return crewIds.some((id) => myIds.includes(id));
+    });
+
+    if (supabase) {
+      for (const b of targets) {
+        const { error } = await supabase.from('bookings').delete().eq('id', b.id);
+        if (error) {
+          console.error('Cancel booking delete error:', error.message, error.code);
+          showToast(
+            lang === 'th'
+              ? `ยกเลิกสมัครไม่สำเร็จ: ${error.message}`
+              : `Failed to cancel application: ${error.message}`
+          );
+          return;
+        }
+      }
+      const uidUuid = sanitizeUuid(currentUser.id);
+      if (uidUuid) {
+        const { error: fallbackErr } = await supabase
+          .from('bookings')
+          .delete()
+          .eq('post_id', post.id)
+          .eq('crew_id', uidUuid);
+        if (fallbackErr) {
+          console.warn('Cancel booking fallback delete warning:', fallbackErr.message);
+        }
+      }
+    }
+
+    const targetIds = new Set(targets.map((b) => String(b.id)));
+    setBookings((prev) => {
+      const next = prev.filter((b) => {
+        if (targetIds.has(String(b.id))) return false;
+        const samePost = String(b.postId) === String(post.id);
+        const rawB = b as unknown as Record<string, unknown>;
+        const crewIds = [b.crewId, rawB.crew_id, b.crewName]
+          .map((v) => String(v ?? '').trim().toLowerCase())
+          .filter(Boolean);
+        return !(samePost && crewIds.some((id) => myIds.includes(id)));
+      });
+      safeSetStorage('feeltan_bookings', JSON.stringify(next));
+      const activeUserId = String(currentUser.id ?? '');
+      if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
+      return next;
+    });
+
+    showToast(t.applyCancelled);
+  };
+
   const handleHirerCancelApplicant = (booking: JobBooking) => {
       if (!requireAuth(t.cancelApplicant)) return;
       if (!isBookingHirer(booking, posts, currentUser)) {
@@ -2177,6 +2239,17 @@ useEffect(() => {
       const targetBookingId = String(booking.id);
       const targetPostId = String(booking.postId);
       const targetCrewId = String(booking.crewId);
+      if (supabase) {
+        void supabase
+          .from('bookings')
+          .delete()
+          .eq('id', targetBookingId)
+          .then(({ error }) => {
+            if (error) {
+              console.error('Hirer cancel booking delete error:', error.message, error.code);
+            }
+          });
+      }
 
       const remainingConfirmed = bookings.some(
         (b) =>
@@ -2844,7 +2917,7 @@ useEffect(() => {
                             {!post.isClosed && !isPostOwner(post) && (
                               <button
                                 type="button"
-                                onClick={() => handleAcceptOrApplyJob(post)}
+                                onClick={() => (myApplied ? void handleCancelMyApplication(post) : handleAcceptOrApplyJob(post))}
                                 className={`rounded-xl px-3.5 py-2 text-xs font-extrabold text-white ${
                                   myApplied ? 'bg-rose-950/80 border border-rose-400/50' : 'ruby-neon-btn'
                                 }`}
