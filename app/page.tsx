@@ -3030,12 +3030,12 @@ useEffect(() => {
                 <p className="mt-1 text-[11px] text-neutral-300">{t.jobsSubtitle}</p>
               </div>
 
-              {bookings.length === 0 ? (
+              {bookings.filter((b) => b.status !== 'completed').length === 0 ? (
                 <div className="ruby-sheen-card rounded-2xl border border-rose-500/25 p-6 text-center text-xs text-neutral-400">
                   {t.emptyJobs}
                 </div>
               ) : (
-                bookings.map((booking) => (
+                bookings.filter((b) => b.status !== 'completed').map((booking) => (
                   <article
                     key={booking.id}
                     className="ruby-sheen-card space-y-2.5 rounded-2xl border border-rose-500/30 p-3.5"
@@ -3554,7 +3554,7 @@ useEffect(() => {
                     : 'text-neutral-400 hover:text-rose-200'
                 }`}
               >
-                {t.navJobs} ({bookings.length})
+                {t.navJobs} ({bookings.filter((b) => b.status !== 'completed').length})
               {totalUnreadBookings > 0 && (<span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">{totalUnreadBookings > 99 ? '99+' : totalUnreadBookings}</span>)}</button>
 
               <button
