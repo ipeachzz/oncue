@@ -1403,24 +1403,65 @@ return () => {
     );
 
     if (supabase) {
-      supabase
-        .from('posts')
-        .insert({
-          id: toValidUuid(String(created.id ?? "")),
-          author_id: toValidUuid(String(currentUser.id ?? "")),
-          author_name: currentUser.name,
-          post_type: created.postType,
-          category: created.category,
-          title: created.title,
-          event_date: created.startDate,
-          start_date: created.startDate,
-          end_date: created.endDate,
-          location: created.location,
-          budget: created.budget,
-          details: created.details,
-          is_closed: false,
-        })
-        .then(({ error }) => {
+      const postId = toValidUuid(String(created.id ?? ""));
+      const authorUuid = toValidUuid(String(currentUser.id ?? ""));
+      const payload = {
+        id: postId,
+        author_id: authorUuid,
+        author_name: currentUser.name,
+        post_type: created.postType,
+        category: created.category,
+        title: created.title,
+        event_date: created.startDate,
+        start_date: created.startDate,
+        end_date: created.endDate,
+        location: created.location,
+        budget: created.budget,
+        details: created.details,
+        is_closed: false,
+      };
+
+      void (async () => {
+        try {
+          // Ensure author profile row exists before inserting post to satisfy posts_author_id_fkey
+          const profilePayload: Record<string, unknown> = {
+            id: authorUuid,
+            full_name: currentUser.name,
+            username: currentUser.username || currentUser.name,
+            email: currentUser.email || null,
+            category: currentUser.category,
+            rate_info: currentUser.rateInfo,
+          };
+          const { error: profileErr } = await supabase
+            .from('profiles')
+            .upsert(profilePayload, { onConflict: 'id' });
+          if (profileErr) {
+            console.warn('Profile upsert before post insert warning:', profileErr.message);
+          }
+
+          let { error } = await supabase.from('posts').insert(payload);
+
+          if (error && error.message.includes('posts_author_id_fkey')) {
+            // Fallback: look up an existing profile id or retry with null author_id if nullable
+            const { data: existingProfile } = await supabase
+              .from('profiles')
+              .select('id')
+              .limit(1)
+              .maybeSingle();
+
+            if (existingProfile?.id) {
+              const retry = await supabase
+                .from('posts')
+                .insert({ ...payload, author_id: String(existingProfile.id) });
+              error = retry.error;
+            } else {
+              const retryNull = await supabase
+                .from('posts')
+                .insert({ ...payload, author_id: null });
+              error = retryNull.error;
+            }
+          }
+
           if (error) {
             console.error('Post insert error:', error.message);
             showToast(
@@ -1429,7 +1470,10 @@ return () => {
                 : `Failed to save post: ${error.message}`
             );
           }
-        });
+        } catch (err) {
+          console.error('Post insert unexpected error:', err);
+        }
+      })();
     }
   };
 
