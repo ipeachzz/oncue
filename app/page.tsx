@@ -2430,12 +2430,27 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                   filteredPosts.map((post) => {
                     const postApplicants = bookings.filter((b) => b.postId === post.id);
                     const myApplied = currentUser
-                      ? postApplicants.some((b) => b.crewId === currentUser.id)
+                      ? postApplicants.some((b) => {
+                          const candidates = [
+                            currentUser.id,
+                            (currentUser as { authUserId?: string; email?: string; name?: string }).authUserId,
+                            (currentUser as { email?: string }).email,
+                          ]
+                            .map((v) => String(v ?? '').trim().toLowerCase())
+                            .filter(Boolean);
+                          const bookingCrewIds = [
+                            b.crewId,
+                            (b as { crew_id?: string }).crew_id,
+                          ]
+                            .map((v) => String(v ?? '').trim().toLowerCase())
+                            .filter(Boolean);
+                          return bookingCrewIds.some((id) => candidates.includes(id));
+                        })
                       : false;
                     const countUnit =
                       post.postType === 'seek' ? t.seekApplicantsCount : t.applicantsCount;
                     const actionBtnLabel = myApplied
-                      ? (lang === 'th' ? 'สมัครแล้ว' : 'Applied')
+                      ? (lang === 'th' ? 'ยกเลิกสมัคร' : 'Cancel Application')
                       : post.postType === 'seek'
                         ? t.applySeekJob
                         : t.acceptJob;
