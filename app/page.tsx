@@ -2351,13 +2351,10 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
                       : false;
                     const countUnit =
                       post.postType === 'seek' ? t.seekApplicantsCount : t.applicantsCount;
-                    const actionBtnLabel =
-                      post.postType === 'seek'
-                        ? myApplied
-                          ? t.appliedBadge
-                          : t.applySeekJob
-                        : myApplied
-                        ? t.acceptedBadge
+                    const actionBtnLabel = myApplied
+                      ? (lang === 'th' ? 'สมัครแล้ว' : 'Applied')
+                      : post.postType === 'seek'
+                        ? t.applySeekJob
                         : t.acceptJob;
 
                     return (
