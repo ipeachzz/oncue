@@ -1,10 +1,12 @@
 'use client';
 
+
 export const dynamic = 'force-dynamic';
 
 import React, { useCallback, useEffect, useMemo, useState, useRef} from 'react';
 import { CategoryFilter, CATEGORIES, type CategoryKey, type CrewCategoryKey } from '@/components/CategoryFilter';
 import { CompleteJobModal } from '@/components/CompleteJobModal';
+import ChatModal from '@/components/ChatModal';
 import { supabase } from '@/lib/supabase';
 
 type Lang = 'th' | 'en';
@@ -416,6 +418,7 @@ export default function FiewTanHomePage() {
   const t = UI_COPY[lang];
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('feed');
+  const [activeChatBooking, setActiveChatBooking] = useState<JobBooking | null>(null);
   const [feedViewMode, setFeedViewMode] = useState<FeedViewMode>('list');
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('all');
   const [postTypeFilter, setPostTypeFilter] = useState<'all' | PostType | 'closed'>('all');
@@ -2206,6 +2209,8 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
         }
       })();
     }
+    setActiveChatBooking({ ...booking, status: 'confirmed' });
+
 
   };
 
@@ -3840,6 +3845,22 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
 
 
 
+            {activeChatBooking && currentUser && (
+        <ChatModal
+          open={Boolean(activeChatBooking)}
+          onClose={() => setActiveChatBooking(null)}
+          bookingId={String(activeChatBooking.id)}
+          postTitle={posts.find((p) => p.id === activeChatBooking.postId)?.title ?? ''}
+          currentUserId={String(currentUser.id)}
+          currentUserName={String(currentUser.name ?? '')}
+          partnerName={
+            String(activeChatBooking.hirerId) === String(currentUser.id)
+              ? String(activeChatBooking.crewName ?? '')
+              : String(activeChatBooking.hirerName ?? '')
+          }
+          lang={lang}
+        />
+      )}
       <CompleteJobModal
         isOpen={Boolean(completingBooking)}
         jobTitle={completingBooking?.jobTitle ?? ''}
