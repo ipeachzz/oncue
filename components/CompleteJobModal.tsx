@@ -91,7 +91,7 @@ export function CompleteJobModal({
                       : 'border-rose-500/25 bg-[#0A0609] text-rose-100/80 hover:border-rose-400/60'
                   }`}
                 >
-                  ★ {score.toFixed(1)}
+                  ★ {(Number(score ?? 0) || 0).toFixed(1)}
                 </button>
               );
             })}

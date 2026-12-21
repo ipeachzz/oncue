@@ -2316,13 +2316,13 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
 
     showToast(
       lang === 'th'
-        ? `ยืนยันจบงานและให้ ★ ${payload.rating.toFixed(1)} แล้ว (โพสต์จะถูกลบอัตโนมัติหลังจบงาน 1 เดือน)`
-        : `Confirmed completion & rated ★ ${payload.rating.toFixed(1)} (Post auto-deletes 1 month after completion)`
+        ? `ยืนยันจบงานและให้ ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)} แล้ว (โพสต์จะถูกลบอัตโนมัติหลังจบงาน 1 เดือน)`
+        : `Confirmed completion & rated ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)} (Post auto-deletes 1 month after completion)`
     );
     pushNotification(
       lang === 'th'
-        ? `ยืนยันจบงานแล้ว • ★ ${payload.rating.toFixed(1)}`
-        : `Job completed • ★ ${payload.rating.toFixed(1)}`,
+        ? `ยืนยันจบงานแล้ว • ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)}`
+        : `Job completed • ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)}`,
       `"${target.jobTitle}"${payload.review ? ` • "${payload.review}"` : ''}`
     );
 
@@ -3080,7 +3080,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                         <p className="font-bold text-rose-100">
                           <VerifiedName userId={booking.crewId} name={booking.crewName} />
                           <span className="ml-1.5 text-rose-300">
-                            ★ {booking.crewRatingAvg.toFixed(1)}
+                            ★ {(Number(booking.crewRatingAvg ?? 0) || 0).toFixed(1)}
                           </span>
                         </p>
                         {(!isAdmin) && (
@@ -3104,7 +3104,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                     {booking.status === 'completed' && booking.ratingScore !== null && (
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5 text-xs space-y-1">
                         <p className="font-bold text-rose-400">
-                          {t.ratingGiven}: ★ {booking.ratingScore.toFixed(1)} / 5.0
+                          {t.ratingGiven}: ★ {(Number(booking.ratingScore ?? 0) || 0).toFixed(1)} / 5.0
                         </p>
                         <p className="text-[11px] text-neutral-300">
                           {t.reviewLabel}: {booking.reviewText ? `"${booking.reviewText}"` : t.noReview}
@@ -3205,7 +3205,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5">
                         <p className="text-[10px] text-neutral-400">{t.avgRating}</p>
                         <p className="mt-0.5 text-base font-black text-rose-400">
-                          ★ {currentUser.ratingAvg.toFixed(1)}
+                          ★ {(Number(currentUser.ratingAvg ?? 0) || 0).toFixed(1)}
                         </p>
                       </div>
                       <div className="rounded-xl border border-rose-500/25 bg-[#0A0609] p-2.5">
@@ -3572,7 +3572,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                   <VerifiedName userId={inspectingBooking.crewId} name={inspectingBooking.crewName} />
                 </h3>
                 <p className="text-xs font-bold text-rose-400">
-                  ★ {inspectingBooking.crewRatingAvg.toFixed(1)} / 5.0 •{' '}
+                  ★ {(Number(inspectingBooking.crewRatingAvg ?? 0) || 0).toFixed(1)} / 5.0 •{' '}
                   {inspectingBooking.crewCompletedJobs} {t.timesUnit}
                 </p>
                 {inspectingBooking.crewRateInfo && (
