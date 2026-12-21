@@ -264,7 +264,7 @@ export default function AdminPage() {
     return (
       <main className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-4">
         <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl">
-          <h1 className="text-xl font-bold text-white mb-1">OnCue Admin</h1>
+          <h1 className="text-xl font-bold text-white mb-1">FeelTan Admin</h1>
           <p className="text-sm text-zinc-400 mb-6">เข้าสู่ระบบสำหรับผู้ดูแลระบบ</p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -301,7 +301,7 @@ export default function AdminPage() {
 
           <div className="mt-5 text-center">
             <Link href="/" className="text-xs text-zinc-400 hover:text-white underline">
-              กลับหน้าหลัก OnCue
+              กลับหน้าหลัก FeelTan
             </Link>
           </div>
         </div>
