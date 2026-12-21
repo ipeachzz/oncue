@@ -1675,14 +1675,17 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
       const matchingBookings = bookings.filter(
         (b) =>
           String(b.postId) === String(post.id) &&
-          String(b.crewId) === String(currentUser.id)
+          (String(b.crewId) === String(currentUser.id) ||
+            String((b as { crew_id?: string }).crew_id ?? '') === String(currentUser.id))
       );
+
       setBookings((prev) => {
         const nextBookings = prev.filter(
           (b) =>
             !(
               String(b.postId) === String(post.id) &&
-              String(b.crewId) === String(currentUser.id)
+              (String(b.crewId) === String(currentUser.id) ||
+                String((b as { crew_id?: string }).crew_id ?? '') === String(currentUser.id))
             )
         );
         safeSetStorage('feeltan_bookings', JSON.stringify(nextBookings));
@@ -1690,19 +1693,25 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
       });
 
       if (supabase) {
-        for (const item of matchingBookings) {
-          if (item.id) {
-            void supabase.from('bookings').delete().eq('id', item.id);
+        void (async () => {
+          const resolvedCrewUuid = await resolveBookingCrewUuid(supabase, currentUser);
+          const ids = matchingBookings.map((m) => m.id).filter(Boolean);
+          if (ids.length > 0) {
+            await supabase.from('bookings').delete().in('id', ids);
           }
-        }
-        void supabase
-          .from('bookings')
-          .delete()
-          .eq('post_id', post.id)
-          .eq('crew_id', currentUser.id);
+          await supabase
+            .from('bookings')
+            .delete()
+            .eq('post_id', post.id)
+            .eq('crew_id', resolvedCrewUuid ?? currentUser.id);
+        })();
       }
 
-      showToast(t.applyCancelled);
+      showToast(
+        lang === 'th'
+          ? 'ยกเลิกการสมัครและนำออกจากคิวแล้ว'
+          : 'Application cancelled and removed from queue.'
+      );
       return;
     }
 
