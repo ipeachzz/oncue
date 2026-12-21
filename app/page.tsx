@@ -1003,9 +1003,13 @@ export default function FiewTanHomePage() {
   }, []);
 
   const pushNotification = useCallback(
-    (title: string, detail: string) => {
+    (title: string, detail: string, targetUserId?: string, postId?: string | null) => {
+      const uid = String(targetUserId ?? currentUser?.id ?? '').trim();
+      if (!uid) return;
       if (supabase) {
         void supabase.from('notifications').insert({
+          user_id: uid,
+          post_id: postId ?? null,
           title,
           message: detail,
           is_read: false,
@@ -1130,10 +1134,14 @@ export default function FiewTanHomePage() {
         setPosts(mapped);
       }
 
-      const { data: dbBookings } = await supabase
-        .from('bookings')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const activeUid = String(currentUser?.id ?? '');
+      const { data: dbBookings } = activeUid
+        ? await supabase
+            .from('bookings')
+            .select('*')
+            .or(`hirer_id.eq.${activeUid},crew_id.eq.${activeUid}`)
+            .order('created_at', { ascending: false })
+        : { data: [] };
 
       if (mounted && dbBookings) {
         const mappedBookings: JobBooking[] = dbBookings.map((row: Record<string, unknown>): JobBooking => ({
@@ -1161,7 +1169,15 @@ export default function FiewTanHomePage() {
           ratingScore: row.rating_score === null || row.rating_score === undefined ? null : Number(row.rating_score),
           reviewText: String(row.review_text ?? ''),
         }));
-        setBookings(mappedBookings);
+        const filteredBookings = activeUid
+          ? mappedBookings.filter((b) => {
+              const rec = b as unknown as Record<string, unknown>;
+              const hId = String(rec.hirerId ?? rec.hirer_id ?? '');
+              const cId = String(rec.crewId ?? rec.crew_id ?? '');
+              return hId === activeUid || cId === activeUid;
+            })
+          : [];
+        setBookings(filteredBookings);
       }
     }
     void loadInitialData();
@@ -1816,10 +1832,8 @@ return () => {
                   ? `มีคนสมัครใหม่: "${crewName}" ใน "${jobTitle}"`
                   : `New applicant: "${crewName}" on "${jobTitle}"`;
               showToast(msg);
-              pushNotification(
-                lang === 'th' ? 'แจ้งเตือนสมัครงานเรียลไทม์' : 'Realtime Application',
-                msg
-              );
+              pushNotification(lang === 'th' ? 'แจ้งเตือนสมัครงานเรียลไทม์' : 'Realtime Application', msg
+              , hirerId || undefined, postId || null);
             }
           } else if (eventType === 'UPDATE') {
             setBookings((prev) => {
@@ -1840,10 +1854,8 @@ return () => {
                   ? `โพสต์ "${jobTitle}" ยืนยันรับคุณเข้าทำงานแล้ว`
                   : `You were confirmed for "${jobTitle}"`;
               showToast(msg);
-              pushNotification(
-                lang === 'th' ? 'ได้รับการยืนยันแล้ว' : 'Booking Confirmed',
-                msg
-              );
+              pushNotification(lang === 'th' ? 'ได้รับการยืนยันแล้ว' : 'Booking Confirmed', msg
+              , hirerId || undefined, postId || null);
             }
           } else if (eventType === 'DELETE') {
             setBookings((prev) => {
@@ -1863,10 +1875,8 @@ return () => {
                   ? `"${crewName}" ยกเลิกการสมัครใน "${jobTitle}"`
                   : `"${crewName}" cancelled application for "${jobTitle}"`;
               showToast(msg);
-              pushNotification(
-                lang === 'th' ? 'ยกเลิกการสมัคร' : 'Application Cancelled',
-                msg
-              );
+              pushNotification(lang === 'th' ? 'ยกเลิกการสมัคร' : 'Application Cancelled', msg
+              , hirerId || undefined, postId || null);
             }
           }
         }
@@ -1970,7 +1980,7 @@ return () => {
         void refreshFromCloud();
         if (data.message) {
           showToast(data.message);
-          pushNotification(data.title || (lang === 'th' ? 'อัปเดตสด' : 'Live Sync'), data.message);
+          pushNotification(data.title || (lang === 'th' ? 'อัปเดตสด' : 'Live Sync'), data.message, currentUser?.id ? String(currentUser.id) : undefined, null);
         }
       })
       .on(
@@ -2123,7 +2133,7 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
         : `${currentUser.name || currentUser.username} applied to "${post.title}". Please review and confirm.`;
 
     if (typeof pushNotification === 'function') {
-        pushNotification(authorAlertTitle, authorAlertBody);
+        pushNotification(authorAlertTitle, authorAlertBody, String((post as { authorId?: string; author_id?: string })?.authorId ?? (post as { author_id?: string })?.author_id ?? '') || undefined, post?.id ? String(post.id) : null);
       }
 
     if (supabase) {
@@ -2194,14 +2204,12 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
         ? post.postType === 'seek' ? 'กดจ้างแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน' : 'กดสมัครงานแล้ว! ขึ้นในคิวให้ผู้จ้างเลือกและยืนยัน'
         : 'Submitted! Added to queue for hirer selection.'
     );
-    pushNotification(
-      lang === 'th'
+    pushNotification(lang === 'th'
         ? post.postType === 'seek'
           ? 'มีคนสมัครงานหางาน • ขึ้นในคิวแล้ว'
           : 'มีคนสมัครงาน • ขึ้นในคิวแล้ว'
-        : 'New applicant in queue',
-      `มีผู้สมัครใหม่สำหรับ "${post.title}"`
-    );
+        : 'New applicant in queue', `มีผู้สมัครใหม่สำหรับ "${post.title}"`
+    , undefined, null);
   };
 
   const handleGoSelectApplicant = () => {
@@ -2258,10 +2266,8 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
         ? `ยืนยันผู้สมัคร "${booking.crewName}" แล้ว`
         : `Confirmed applicant "${booking.crewName}".`
     );
-    pushNotification(
-      lang === 'th' ? 'ยืนยันผู้สมัครแล้ว' : 'Applicant Confirmed',
-      `ยืนยัน "${booking.crewName}" สำหรับ "${booking.jobTitle}"`
-    );
+    pushNotification(lang === 'th' ? 'ยืนยันผู้สมัครแล้ว' : 'Applicant Confirmed', `ยืนยัน "${booking.crewName}" สำหรับ "${booking.jobTitle}"`
+    , undefined, null);
     safeSetStorage(
       'feeltan_bookings',
       JSON.stringify(
@@ -2370,10 +2376,8 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
       showToast(
         lang === 'th' ? `นำ "${booking.crewName}" ออกจากรายการแล้ว` : `Removed "${booking.crewName}"`
       );
-      pushNotification(
-        lang === 'th' ? 'นำผู้สมัครออก' : 'Applicant removed',
-        `นำ "${booking.crewName}" ออกจาก "${booking.jobTitle}"`
-      );
+      pushNotification(lang === 'th' ? 'นำผู้สมัครออก' : 'Applicant removed', `นำ "${booking.crewName}" ออกจาก "${booking.jobTitle}"`
+      , undefined, null);
     };
 
     const handleCrewFinishJob = (bookingId: string) => {
@@ -2395,12 +2399,10 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
         ? 'กดจบงานแล้ว! รอผู้จ้างยืนยันจบงานพร้อมให้ดาว/รีวิว'
         : 'Marked finished! Waiting for hirer confirmation + rating.'
     );
-    pushNotification(
-      lang === 'th'
+    pushNotification(lang === 'th'
         ? 'กดจบงาน • รอผู้จ้างยืนยันจบงาน'
-        : 'Finished • Awaiting hirer confirm',
-      `"${finishedTitle}" รอผู้จ้างยืนยันจบงานและให้คะแนน/รีวิว`
-    );
+        : 'Finished • Awaiting hirer confirm', `"${finishedTitle}" รอผู้จ้างยืนยันจบงานและให้คะแนน/รีวิว`
+    , undefined, null);
   };
 
   const handleHirerConfirmCompletion = async (payload: { rating: number; review: string }) => {
@@ -2462,12 +2464,10 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
         ? `ยืนยันจบงานและให้ ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)} แล้ว (โพสต์จะถูกลบอัตโนมัติหลังจบงาน 1 เดือน)`
         : `Confirmed completion & rated ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)} (Post auto-deletes 1 month after completion)`
     );
-    pushNotification(
-      lang === 'th'
+    pushNotification(lang === 'th'
         ? `ยืนยันจบงานแล้ว • ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)}`
-        : `Job completed • ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)}`,
-      `"${target.jobTitle}"${payload.review ? ` • "${payload.review}"` : ''}`
-    );
+        : `Job completed • ★ ${(Number(payload.rating ?? 0) || 0).toFixed(1)}`, `"${target.jobTitle}"${payload.review ? ` • "${payload.review}"` : ''}`
+    , undefined, null);
 
     setCompletingBooking(null);
   };
