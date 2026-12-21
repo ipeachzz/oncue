@@ -458,7 +458,7 @@ export default function FiewTanHomePage() {
       .channel(`unread-badges-${myId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_messages' },
+        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
         () => {
           void loadUnread();
         }

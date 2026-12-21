@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 export interface ChatMessage {
@@ -39,9 +39,10 @@ export default function ChatModal({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [realtimeReady, setRealtimeReady] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const markAsRead = async () => {
+  const markAsRead = useCallback(async () => {
     if (!supabase || !bookingId || !currentUserId) return;
     await supabase
       .from('chat_messages')
@@ -50,12 +51,13 @@ export default function ChatModal({
       .neq('sender_id', String(currentUserId))
       .eq('is_read', false);
     onMessagesRead?.(String(bookingId));
-  };
+  }, [bookingId, currentUserId, onMessagesRead]);
 
   useEffect(() => {
     if (!open || !bookingId || !supabase) return;
 
     let cancelled = false;
+    setRealtimeReady(false);
 
     const loadInitial = async () => {
       if (!supabase) return;
@@ -74,7 +76,9 @@ export default function ChatModal({
     void loadInitial();
 
     const channel = supabase
-      .channel(`chat-room-${bookingId}`)
+      .channel(`chat-room-${bookingId}`, {
+        config: { broadcast: { ack: false } },
+      })
       .on(
         'postgres_changes',
         {
@@ -94,17 +98,22 @@ export default function ChatModal({
           }
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (!cancelled) {
+          setRealtimeReady(status === 'SUBSCRIBED');
+        }
+      });
 
     return () => {
       cancelled = true;
+      setRealtimeReady(false);
       void supabase?.removeChannel(channel);
     };
-  }, [open, bookingId, currentUserId]);
+  }, [open, bookingId, currentUserId, markAsRead]);
 
   useEffect(() => {
     if (!open) return;
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView({ behavior: 'auto' });
   }, [messages, open]);
 
   if (!open) return null;
@@ -147,9 +156,17 @@ export default function ChatModal({
       <div className="flex h-[560px] max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-rose-500/40 bg-neutral-950 shadow-2xl">
         <div className="flex items-center justify-between border-b border-rose-500/20 px-4 py-3">
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold text-white">
-              {lang === 'th' ? `แชทกับ ${partnerName}` : `Chat with ${partnerName}`}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="truncate text-sm font-bold text-white">
+                {lang === 'th' ? `แชทกับ ${partnerName}` : `Chat with ${partnerName}`}
+              </h3>
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${
+                  realtimeReady ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+                title={realtimeReady ? 'Realtime connected' : 'Connecting...'}
+              />
+            </div>
             <p className="truncate text-[11px] text-neutral-400">{postTitle}</p>
           </div>
           <button
