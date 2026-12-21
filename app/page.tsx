@@ -1835,12 +1835,36 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
     setActiveTab('jobs');
   };
 
-  const handleHirerConfirmApplicant = (booking: JobBooking) => {
+  const isBookingHirer = (
+  booking: JobBooking & { hirer_id?: string; post_id?: string },
+  postsList: JobPost[],
+  user: { id?: string; email?: string; name?: string } | null
+): boolean => {
+  if (!user) return false;
+  const userId = String(user.id ?? '').trim();
+  const bookingHirer = String(booking.hirerId ?? booking.hirer_id ?? '').trim();
+  if (userId && bookingHirer && userId === bookingHirer) return true;
+
+  const postId = booking.postId ?? booking.post_id;
+  const matchedPost = postsList.find((p) => String(p.id) === String(postId));
+  if (!matchedPost) return false;
+
+  const postAuthor = String(
+    matchedPost.authorId ?? (matchedPost as { author_id?: string }).author_id ?? ''
+  ).trim();
+  if (userId && postAuthor && userId === postAuthor) return true;
+
+  const userName = String(user.name ?? '').trim().toLowerCase();
+  const postAuthorName = String(matchedPost.authorName ?? '').trim().toLowerCase();
+  return Boolean(userName && postAuthorName && userName === postAuthorName);
+};
+
+const handleHirerConfirmApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.confirmApplicant)) return;
-    if (String(booking.hirerId) !== String(currentUser?.id)) {
-        showToast(lang === 'th' ? 'เฉพาะเจ้าของโพสต์เท่านั้นที่กดยืนยันได้' : 'Only the post owner can confirm.');
-        return;
-      }
+    if (!isBookingHirer(booking, posts, currentUser)) {
+      showToast(lang === 'th' ? 'เฉพาะเจ้าของโพสต์เท่านั้นที่กดยืนยันได้' : 'Only the post owner can confirm.');
+      return;
+    }
 
     setBookings((prev) =>
       prev.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' } : b))
