@@ -1165,15 +1165,23 @@ export default function FiewTanHomePage() {
           ratingScore: row.rating_score === null || row.rating_score === undefined ? null : Number(row.rating_score),
           reviewText: String(row.review_text ?? ''),
         }));
-        const filteredBookings = activeUid
+        const normUid = activeUid.trim().toLowerCase();
+        const filteredBookings = normUid
           ? mappedBookings.filter((b) => {
               const rec = b as unknown as Record<string, unknown>;
-              const hId = String(rec.hirerId ?? rec.hirer_id ?? '');
-              const cId = String(rec.crewId ?? rec.crew_id ?? '');
-              return hId === activeUid || cId === activeUid;
+              const hId = String(rec.hirerId ?? rec.hirer_id ?? '').trim().toLowerCase();
+              const cId = String(rec.crewId ?? rec.crew_id ?? '').trim().toLowerCase();
+              return hId === normUid || cId === normUid;
             })
           : [];
-        setBookings(filteredBookings);
+        if (filteredBookings.length > 0) {
+          setBookings((prev) => {
+            const map = new Map<string, JobBooking>();
+            for (const b of prev) map.set(b.id, b);
+            for (const b of filteredBookings) map.set(b.id, b);
+            return Array.from(map.values());
+          });
+        }
       }
     }
     void loadInitialData();
