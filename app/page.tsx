@@ -1889,33 +1889,79 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
   };
 
   const handleHirerCancelApplicant = (booking: JobBooking) => {
-    if (!requireAuth(t.cancelApplicant)) return;
-    if (String(booking.hirerId) !== String(currentUser?.id)) {
-        showToast(lang === 'th' ? 'เฉพาะเจ้าของโพสต์เท่านั้นที่กดยืนยันได้' : 'Only the post owner can confirm.');
+      if (!requireAuth(t.cancelApplicant)) return;
+      if (!isBookingHirer(booking, posts, currentUser)) {
+        showToast(
+          lang === 'th'
+            ? 'เฉพาะเจ้าของโพสต์เท่านั้นที่ยกเลิกรายชื่อได้'
+            : 'Only the post owner can cancel applicants.'
+        );
         return;
       }
 
-    setBookings((prev) => prev.filter((b) => b.id !== booking.id));
+      const targetBookingId = String(booking.id);
+      const targetPostId = String(booking.postId);
+      const targetCrewId = String(booking.crewId);
 
-    const hasRemainingConfirmed = bookings.some(
-      (b) => b.id !== booking.id && b.postId === booking.postId && b.status === 'confirmed'
-    );
-    if (!hasRemainingConfirmed) {
-      setPosts((prev) =>
-        prev.map((p) => (p.id === booking.postId ? { ...p, isClosed: false } : p))
+      const remainingConfirmed = bookings.some(
+        (b) =>
+          String(b.id) !== targetBookingId &&
+          String(b.postId) === targetPostId &&
+          b.status === 'confirmed'
       );
-    }
 
-    showToast(
-      lang === 'th' ? `นำ "${booking.crewName}" ออกจากรายการแล้ว` : `Removed "${booking.crewName}"`
-    );
-    pushNotification(
-      lang === 'th' ? 'นำผู้สมัครออก' : 'Applicant removed',
-      `นำ "${booking.crewName}" ออกจาก "${booking.jobTitle}"`
-    );
-  };
+      setBookings((prev) => {
+        const next = prev.filter((b) => String(b.id) !== targetBookingId);
+        safeSetStorage('feeltan_bookings', JSON.stringify(next));
+        return next;
+      });
 
-  const handleCrewFinishJob = (bookingId: string) => {
+      if (!remainingConfirmed) {
+        setPosts((prev) => {
+          const nextPosts = prev.map((p) =>
+            String(p.id) === targetPostId ? { ...p, isClosed: false } : p
+          );
+          safeSetStorage('feeltan_posts', JSON.stringify(nextPosts));
+          return nextPosts;
+        });
+      }
+
+      if (supabase) {
+        void (async () => {
+          try {
+            const { error: delByIdErr } = await supabase
+              .from('bookings')
+              .delete()
+              .eq('id', booking.id);
+            if (delByIdErr) {
+              console.error('Supabase delete by id error:', delByIdErr);
+            }
+            if (targetPostId && targetCrewId) {
+              const { error: delPairErr } = await supabase
+                .from('bookings')
+                .delete()
+                .eq('post_id', booking.postId)
+                .eq('crew_id', booking.crewId);
+              if (delPairErr) {
+                console.error('Supabase delete by post/crew error:', delPairErr);
+              }
+            }
+          } catch (err) {
+            console.error('Failed to delete booking from Supabase:', err);
+          }
+        })();
+      }
+
+      showToast(
+        lang === 'th' ? `นำ "${booking.crewName}" ออกจากรายการแล้ว` : `Removed "${booking.crewName}"`
+      );
+      pushNotification(
+        lang === 'th' ? 'นำผู้สมัครออก' : 'Applicant removed',
+        `นำ "${booking.crewName}" ออกจาก "${booking.jobTitle}"`
+      );
+    };
+
+    const handleCrewFinishJob = (bookingId: string) => {
     if (!requireAuth(t.crewFinishJob)) return;
     let finishedTitle = '';
 
