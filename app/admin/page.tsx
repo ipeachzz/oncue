@@ -148,6 +148,18 @@ export default function AdminPage() {
     setUsers((prev) => prev.map((row) => (row.id === u.id ? { ...row, is_banned: nextVal } : row)));
   };
 
+  const deleteUser = async (u: ProfileRow) => {
+    if (!supabase) return;
+    const label = u.username || u.email || u.id;
+    if (!window.confirm(`ยืนยันลบบัญชี "${label}" ? ข้อมูลโปรไฟล์นี้จะถูกลบออกจากระบบ`)) return;
+    const { error } = await supabase.from('profiles').delete().eq('id', u.id);
+    if (error) {
+      setMessage(`ลบบัญชีไม่สำเร็จ: ${error.message}`);
+      return;
+    }
+    setUsers((prev) => prev.filter((row) => row.id !== u.id));
+  };
+
   const deletePost = async (id: string) => {
     if (!supabase) return;
     if (!window.confirm('ยืนยันลบโพสต์นี้?')) return;
@@ -223,7 +235,7 @@ export default function AdminPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
           <div>
-            <h1 className="text-xl font-extrabold text-white">OnCue Admin Console</h1>
+            <h1 className="text-xl font-extrabold text-white">FeelTan Admin Console</h1>
             <p className="text-xs text-zinc-400">จัดการสมาชิก โพสต์ และงานทั้งหมดในระบบ</p>
           </div>
           <div className="flex items-center gap-2">
@@ -343,6 +355,13 @@ export default function AdminPage() {
                           className="rounded border border-rose-800 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-950"
                         >
                           {u.is_banned ? 'ปลดแบน' : 'แบน'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteUser(u)}
+                          className="rounded border border-red-700 bg-red-950/60 px-2.5 py-1 text-xs text-red-200 hover:bg-red-900"
+                        >
+                          ลบ
                         </button>
                       </td>
                     </tr>
