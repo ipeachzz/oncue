@@ -1899,7 +1899,7 @@ return () => {
     payload?: Record<string, unknown>
   ) => {
     const ch = liveChannelRef.current;
-    if (!ch) return;
+    if (!ch || (ch as { state?: string }).state !== 'joined') return;
     void ch.send({
       type: 'broadcast',
       event: 'live_sync',
@@ -1971,7 +1971,6 @@ return () => {
               };
             });
             const activeUserId = String(currentUser?.id ?? ''); if (activeUserId) safeSetStorage(`feeltan_bookings_${activeUserId}`, JSON.stringify(next));
-        broadcastLiveSync('bookings_changed');
             return next;
           });
         }
