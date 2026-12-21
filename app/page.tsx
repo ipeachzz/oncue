@@ -430,6 +430,48 @@ export default function FiewTanHomePage() {
   const [usersList, setUsersList] = useState<UserAccount[]>(INITIAL_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!supabase || !currentUser) return;
+    const myId = String(currentUser.id);
+
+    const loadUnread = async () => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('booking_id, sender_id')
+        .eq('is_read', false)
+        .neq('sender_id', myId);
+      if (error || !data) return;
+      const counts: Record<string, number> = {};
+      for (const row of data) {
+        const bId = String(row.booking_id);
+        counts[bId] = (counts[bId] ?? 0) + 1;
+      }
+      setUnreadCounts(counts);
+    };
+
+    void loadUnread();
+
+    const channel = supabase
+      .channel(`unread-badges-${myId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_messages' },
+        () => {
+          void loadUnread();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [currentUser]);
+
+
+
   const getBanInfo = (user: Pick<UserAccount, 'isBanned' | 'bannedUntil'> | null | undefined) => {
     if (!user?.isBanned) return { active: false, untilText: null as string | null };
     const until = user.bannedUntil ? new Date(user.bannedUntil) : null;
@@ -3196,6 +3238,11 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                           >
                             <span>💬</span>
                             <span>{lang === 'th' ? 'เปิดแชท' : 'Open Chat'}</span>
+                            {(unreadCounts[String(booking.id)] ?? 0) > 0 && (
+                              <span className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                                {unreadCounts[String(booking.id)]}
+                              </span>
+                            )}
                           </button>
                         )}
                       {booking.status === 'confirmed' && Boolean(currentUser) && (
@@ -3869,6 +3916,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
               : String(activeChatBooking.hirerName ?? '')
           }
           lang={lang}
+          onMessagesRead={(bId) => setUnreadCounts((prev) => ({ ...prev, [bId]: 0 }))}
         />
       )}
       <CompleteJobModal

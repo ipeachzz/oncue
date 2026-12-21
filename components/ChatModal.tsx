@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 
 export interface ChatMessage {
   id: string;
-  bookingId: string;
-  senderId: string;
-  senderName: string;
+  booking_id: string;
+  sender_id: string;
+  sender_name: string;
   text: string;
-  createdAt: string;
+  is_read: boolean;
+  created_at: string;
 }
 
 interface ChatModalProps {
@@ -20,30 +22,7 @@ interface ChatModalProps {
   currentUserName: string;
   partnerName: string;
   lang: 'th' | 'en';
-}
-
-const STORAGE_PREFIX = 'feeltan_chat_';
-const CHANNEL_NAME = 'feeltan-chat-sync';
-
-function loadMessages(bookingId: string): ChatMessage[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${bookingId}`);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveMessages(bookingId: string, messages: ChatMessage[]) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(`${STORAGE_PREFIX}${bookingId}`, JSON.stringify(messages));
-  } catch {
-    // ignore storage quota errors
-  }
+  onMessagesRead?: (bookingId: string) => void;
 }
 
 export default function ChatModal({
@@ -55,37 +34,73 @@ export default function ChatModal({
   currentUserName,
   partnerName,
   lang,
+  onMessagesRead,
 }: ChatModalProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open || !bookingId) return;
-    setMessages(loadMessages(bookingId));
+  const markAsRead = async () => {
+    if (!supabase || !bookingId || !currentUserId) return;
+    await supabase
+      .from('chat_messages')
+      .update({ is_read: true })
+      .eq('booking_id', String(bookingId))
+      .neq('sender_id', String(currentUserId))
+      .eq('is_read', false);
+    onMessagesRead?.(String(bookingId));
+  };
 
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === `${STORAGE_PREFIX}${bookingId}`) {
-        setMessages(loadMessages(bookingId));
+  useEffect(() => {
+    if (!open || !bookingId || !supabase) return;
+
+    let cancelled = false;
+
+    const loadInitial = async () => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .eq('booking_id', String(bookingId))
+        .order('created_at', { ascending: true });
+
+      if (!cancelled && !error && data) {
+        setMessages(data as ChatMessage[]);
+        void markAsRead();
       }
     };
-    window.addEventListener('storage', handleStorage);
 
-    let channel: BroadcastChannel | null = null;
-    if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel(CHANNEL_NAME);
-      channel.onmessage = (event) => {
-        if (event.data?.bookingId === bookingId) {
-          setMessages(loadMessages(bookingId));
+    void loadInitial();
+
+    const channel = supabase
+      .channel(`chat-room-${bookingId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+          filter: `booking_id=eq.${bookingId}`,
+        },
+        (payload) => {
+          const newMsg = payload.new as ChatMessage;
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === newMsg.id)) return prev;
+            return [...prev, newMsg];
+          });
+          if (String(newMsg.sender_id) !== String(currentUserId)) {
+            void markAsRead();
+          }
         }
-      };
-    }
+      )
+      .subscribe();
 
     return () => {
-      window.removeEventListener('storage', handleStorage);
-      channel?.close();
+      cancelled = true;
+      void supabase?.removeChannel(channel);
     };
-  }, [open, bookingId]);
+  }, [open, bookingId, currentUserId]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,28 +109,36 @@ export default function ChatModal({
 
   if (!open) return null;
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const text = draft.trim();
-    if (!text) return;
+    if (!text || sending || !supabase) return;
 
-    const newMsg: ChatMessage = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      bookingId,
-      senderId: String(currentUserId),
-      senderName: currentUserName,
-      text,
-      createdAt: new Date().toISOString(),
-    };
-
-    const next = [...loadMessages(bookingId), newMsg];
-    saveMessages(bookingId, next);
-    setMessages(next);
+    setSending(true);
     setDraft('');
 
-    if (typeof BroadcastChannel !== 'undefined') {
-      const channel = new BroadcastChannel(CHANNEL_NAME);
-      channel.postMessage({ bookingId });
-      channel.close();
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .insert({
+        booking_id: String(bookingId),
+        sender_id: String(currentUserId),
+        sender_name: currentUserName || 'User',
+        text,
+        is_read: false,
+      })
+      .select()
+      .single();
+
+    setSending(false);
+
+    if (error) {
+      console.error('Send message failed:', error);
+      setDraft(text);
+      return;
+    }
+
+    if (data) {
+      const inserted = data as ChatMessage;
+      setMessages((prev) => (prev.some((m) => m.id === inserted.id) ? prev : [...prev, inserted]));
     }
   };
 
@@ -147,14 +170,14 @@ export default function ChatModal({
             </p>
           ) : (
             messages.map((msg) => {
-              const isMe = String(msg.senderId) === String(currentUserId);
+              const isMe = String(msg.sender_id) === String(currentUserId);
               return (
                 <div
                   key={msg.id}
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                 >
                   <span className="mb-0.5 text-[10px] text-neutral-500">
-                    {isMe ? (lang === 'th' ? 'คุณ' : 'You') : msg.senderName}
+                    {isMe ? (lang === 'th' ? 'คุณ' : 'You') : msg.sender_name}
                   </span>
                   <div
                     className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
@@ -180,7 +203,7 @@ export default function ChatModal({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                handleSend();
+                void handleSend();
               }
             }}
             placeholder={lang === 'th' ? 'พิมพ์ข้อความ...' : 'Type a message...'}
@@ -188,8 +211,9 @@ export default function ChatModal({
           />
           <button
             type="button"
-            onClick={handleSend}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
+            disabled={sending}
+            onClick={() => void handleSend()}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50"
           >
             {lang === 'th' ? 'ส่ง' : 'Send'}
           </button>
