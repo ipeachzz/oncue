@@ -2399,7 +2399,7 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
                             <span className="text-[11px] font-extrabold text-rose-300">
                               {postApplicants.length} {countUnit}
                             </span>
-                            {(!isAdmin) && (
+                            {!isAdmin && isPostOwner(post) && (
                               <button
                                 type="button"
                                 onClick={handleGoSelectApplicant}
