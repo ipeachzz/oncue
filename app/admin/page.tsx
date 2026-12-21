@@ -300,78 +300,6 @@ export default function AdminPage() {
             </Link>
           </div>
         </div>
-      {banTargetUser && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-zinc-100 shadow-2xl">
-            <h2 className="text-lg font-semibold">กำหนดเวลาแบนผู้ใช้</h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              บัญชี: <span className="text-white">{banTargetUser.username || banTargetUser.email || banTargetUser.id}</span>
-            </p>
-
-            <div className="mt-4 space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {[1, 3, 7, 14, 30].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => {
-                      setBanPermanent(false);
-                      setBanUntilInput(toDatetimeLocalValue(d));
-                    }}
-                    className="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs hover:bg-zinc-700"
-                  >
-                    +{d} วัน
-                  </button>
-                ))}
-              </div>
-
-              <label className="flex items-center gap-2 text-sm text-zinc-200">
-                <input
-                  type="checkbox"
-                  checked={banPermanent}
-                  onChange={(e) => setBanPermanent(e.target.checked)}
-                  className="h-4 w-4 accent-rose-500"
-                />
-                แบนถาวร (ไม่กำหนดวันปลดล็อค)
-              </label>
-
-              {!banPermanent && (
-                <div>
-                  <label className="mb-1 block text-xs text-zinc-400">
-                    วันและเวลาที่ปลดล็อคอัตโนมัติ
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={banUntilInput}
-                    onChange={(e) => setBanUntilInput(e.target.value)}
-                    className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={banSubmitting}
-                onClick={() => setBanTargetUser(null)}
-                className="rounded border border-zinc-700 px-3.5 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                disabled={banSubmitting}
-                onClick={() => void confirmBan()}
-                className="rounded bg-rose-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-50"
-              >
-                {banSubmitting ? 'กำลังบันทึก...' : 'ยืนยันแบน'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       </main>
     );
   }
@@ -603,6 +531,78 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+
+      {banTargetUser && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-zinc-100 shadow-2xl">
+            <h2 className="text-lg font-semibold">กำหนดเวลาแบนผู้ใช้</h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              บัญชี: <span className="text-white">{banTargetUser.username || banTargetUser.email || banTargetUser.id}</span>
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {[1, 3, 7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => {
+                      setBanPermanent(false);
+                      setBanUntilInput(toDatetimeLocalValue(d));
+                    }}
+                    className="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs hover:bg-zinc-700"
+                  >
+                    +{d} วัน
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-zinc-200">
+                <input
+                  type="checkbox"
+                  checked={banPermanent}
+                  onChange={(e) => setBanPermanent(e.target.checked)}
+                  className="h-4 w-4 accent-rose-500"
+                />
+                แบนถาวร (ไม่กำหนดวันปลดล็อค)
+              </label>
+
+              {!banPermanent && (
+                <div>
+                  <label className="mb-1 block text-xs text-zinc-400">
+                    วันและเวลาที่ปลดล็อคอัตโนมัติ
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={banUntilInput}
+                    onChange={(e) => setBanUntilInput(e.target.value)}
+                    className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={banSubmitting}
+                onClick={() => setBanTargetUser(null)}
+                className="rounded border border-zinc-700 px-3.5 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                disabled={banSubmitting}
+                onClick={() => void confirmBan()}
+                className="rounded bg-rose-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                {banSubmitting ? 'กำลังบันทึก...' : 'ยืนยันแบน'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
