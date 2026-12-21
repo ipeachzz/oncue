@@ -1900,6 +1900,21 @@ return () => {
           return;
         }
 
+        const { error: crewProfileErr } = await supabase
+          .from('profiles')
+          .upsert(
+            {
+              id: resolvedCrewUuid,
+              full_name: currentUser.name ?? '',
+              username: (currentUser as { username?: string }).username ?? currentUser.name ?? '',
+              email: currentUser.email ?? '',
+            },
+            { onConflict: 'id', ignoreDuplicates: false }
+          );
+        if (crewProfileErr) {
+          console.warn('Ensure crew profile before booking insert:', crewProfileErr.message);
+        }
+
         const { error } = await supabase.from('bookings').insert({
           id: newBooking.id,
           post_id: newBooking.postId,
