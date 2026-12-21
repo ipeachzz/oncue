@@ -3241,7 +3241,7 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                             className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
                           >
                             <span>💬</span>
-                            <span>{lang === 'th' ? 'เปิดแชท' : 'Open Chat'}</span>
+                            <span>{lang === 'th' ? 'เปิดแชท' : 'Open Chat'}</span>{(unreadCounts[String(booking.id)] ?? 0) > 0 && (<span className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{unreadCounts[String(booking.id)] > 99 ? '99+' : unreadCounts[String(booking.id)]}</span>)}
                           </button>
                         )}
                       {booking.status === 'confirmed' && Boolean(currentUser) && (
