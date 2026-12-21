@@ -2207,7 +2207,20 @@ return () => {
                 ? `บันทึกคิวไม่สำเร็จ: ${error.message}`
                 : `Failed to save booking: ${error.message}`
             );
+            return;
           }
+
+          setBookings((prev) => {
+            const next = prev.map((b) =>
+              b.id === booking.id ? { ...b, crewId: resolvedCrewUuid } : b
+            );
+            const syncUid = String(currentUser?.id ?? resolvedCrewUuid ?? '').trim();
+            if (syncUid) {
+              safeSetStorage(`feeltan_bookings_${syncUid}`, JSON.stringify(next));
+            }
+            return next;
+          });
+          broadcastLiveSync('bookings_changed');
         
       })();
     }
