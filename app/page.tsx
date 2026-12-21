@@ -2391,7 +2391,7 @@ return () => {
                               </div>
                             )}
 
-                            {!post.isClosed && (
+                            {!post.isClosed && !isPostOwner(post) && (
                               <button
                                 type="button"
                                 onClick={() => handleAcceptOrApplyJob(post)}
