@@ -1938,25 +1938,41 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
       return;
     }
 
-    const alreadyApplied = hasUserActedOnPost(bookings, post.id, currentUser.id);
+    const rawU = currentUser as unknown as Record<string, unknown>;
+    const userIds = [
+      currentUser.id,
+      rawU.authUserId,
+      rawU.auth_user_id,
+      rawU.email,
+    ]
+      .map((v) => String(v ?? '').trim().toLowerCase())
+      .filter(Boolean);
+    const userName = String(currentUser.name ?? '').trim().toLowerCase();
+    const postIdStr = String(post.id ?? '').trim();
+
+    const isMyBooking = (b: JobBooking) => {
+      const rawB = b as unknown as Record<string, unknown>;
+      const bPostId = String(b.postId ?? rawB.post_id ?? '').trim();
+      if (bPostId !== postIdStr) return false;
+      const crewIds = [b.crewId, rawB.crew_id]
+        .map((v) => String(v ?? '').trim().toLowerCase())
+        .filter(Boolean);
+      if (crewIds.some((id) => userIds.includes(id))) return true;
+      const cName = String(b.crewName ?? rawB.crew_name ?? '').trim().toLowerCase();
+      return Boolean(userName && cName && userName === cName);
+    };
+
+    const alreadyApplied =
+      hasUserActedOnPost(bookings, post.id, currentUser.id) ||
+      bookings.some(isMyBooking);
+
     if (alreadyApplied) {
-      const matchingBookings = bookings.filter(
-        (b) =>
-          String(b.postId) === String(post.id) &&
-          (String(b.crewId) === String(currentUser.id) ||
-            String((b as { crew_id?: string }).crew_id ?? '') === String(currentUser.id))
-      );
+      const matchingBookings = bookings.filter(isMyBooking);
 
       setBookings((prev) => {
-        const nextBookings = prev.filter(
-          (b) =>
-            !(
-              String(b.postId) === String(post.id) &&
-              (String(b.crewId) === String(currentUser.id) ||
-                String((b as { crew_id?: string }).crew_id ?? '') === String(currentUser.id))
-            )
-        );
+        const nextBookings = prev.filter((b) => !isMyBooking(b));
         safeSetStorage('feeltan_bookings', JSON.stringify(nextBookings));
+        broadcastLiveSync('bookings_changed');
         return nextBookings;
       });
 
@@ -1975,11 +1991,11 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
         })();
       }
 
-      showToast(
+      const msg =
         lang === 'th'
-          ? 'ยกเลิกการสมัครและนำออกจากคิวแล้ว'
-          : 'Application cancelled and removed from queue.'
-      );
+          ? `ยกเลิกการสมัครและลบคิว "${post.title}" แล้ว`
+          : `Cancelled application and removed queue for "${post.title}"`;
+      showToast(msg);
       return;
     }
 
