@@ -1618,7 +1618,49 @@ return () => {
     }
   };
 
-  const handleAcceptOrApplyJob = (post: JobPost) => {
+  const resolveBookingCrewUuid = async (
+  client: NonNullable<typeof supabase>,
+  user: { id?: string; email?: string; name?: string }
+): Promise<string | null> => {
+  const direct = sanitizeUuid(user?.id);
+  if (direct) return direct;
+
+  try {
+    const { data: authData } = await client.auth.getUser();
+    const authId = sanitizeUuid(authData?.user?.id);
+    if (authId) return authId;
+  } catch {
+    // ignore auth lookup error
+  }
+
+  const email = String(user?.email ?? '').trim();
+  if (email) {
+    const { data } = await client
+      .from('profiles')
+      .select('id')
+      .ilike('email', email)
+      .limit(1)
+      .maybeSingle();
+    const found = sanitizeUuid(data?.id);
+    if (found) return found;
+  }
+
+  const name = String(user?.name ?? '').trim();
+  if (name) {
+    const { data } = await client
+      .from('profiles')
+      .select('id')
+      .eq('name', name)
+      .limit(1)
+      .maybeSingle();
+    const found = sanitizeUuid(data?.id);
+    if (found) return found;
+  }
+
+  return null;
+};
+
+const handleAcceptOrApplyJob = (post: JobPost) => {
     const actionLabel = post.postType === 'seek' ? t.applySeekJob : t.acceptJob;
     if (!requireAuth(actionLabel)) return;
     if (!currentUser) return;
@@ -1721,9 +1763,19 @@ return () => {
         }
       });
     }
-    if (supabase) {
-      supabase
-        .from('bookings')
+        if (supabase) {
+      void (async () => {
+        const resolvedCrewUuid = await resolveBookingCrewUuid(supabase, currentUser);
+        if (!resolvedCrewUuid) {
+          showToast(
+            lang === 'th'
+              ? 'กรุณาเข้าสู่ระบบด้วยบัญชีที่ผูก UUID ก่อนบันทึกคิว'
+              : 'Please sign in with a UUID-linked account to save bookings.'
+          );
+          return;
+        }
+        const { error } = await supabase
+          .from('bookings')
           .insert({
             id: booking.id,
             post_id: booking.postId,
@@ -1732,7 +1784,7 @@ return () => {
           category: booking.category,
           hirer_id: sanitizeUuid(booking.hirerId),
           hirer_name: booking.hirerName,
-          crew_id: sanitizeUuid(booking.crewId),
+          crew_id: resolvedCrewUuid,
           crew_name: booking.crewName,
           crew_bio: booking.crewBio,
           crew_rate_info: booking.crewRateInfo,
@@ -1741,9 +1793,8 @@ return () => {
           crew_completed_jobs: booking.crewCompletedJobs,
           status: booking.status,
           rating_score: booking.ratingScore,
-          review_text: booking.reviewText,
-        })
-        .then(({ error }) => {
+          review_text: booking.reviewText,        });
+
           if (error) {
             console.error('Booking insert error:', error.message);
             showToast(
@@ -1752,7 +1803,8 @@ return () => {
                 : `Failed to save booking: ${error.message}`
             );
           }
-        });
+        
+      })();
     }
     showToast(
       lang === 'th'
