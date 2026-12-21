@@ -82,7 +82,7 @@ const UI_COPY = {
     heroSubtitle: 'หาคนแทนและรับงานแทนได้ครบ ทั้งทีมโปรดักชันและนักดนตรีแบบเรียลไทม์',
     heroGuestNote: 'สมัครสมาชิกหรือเข้าสู่ระบบเพื่อใช้งานฟีเจอร์การโพสต์ จ้างงาน/สมัคร และจัดการคิวได้ทันที',
     postHire: '+ ประกาศหาทีมงาน',
-    postSeek: '+ โพสต์หางาน',
+    postSeek: '+ โพสต์หางาน · ปิดปรับปรุง',
     viewList: 'รายการโพสต์',
     viewCalendar: 'ดูในรูปแบบปฏิทิน',
     calendarHint: 'กดเลือกวันที่ในปฏิทินเพื่อกรองโพสต์ด้านล่างให้เหลือเฉพาะวันนั้น',
@@ -193,7 +193,7 @@ const UI_COPY = {
     heroSubtitle: 'Find stand-in crew and musicians for live shows in real time.',
     heroGuestNote: 'Sign up or log in to post jobs, apply to seek posts, and manage bookings.',
     postHire: '+ Post Hiring',
-    postSeek: '+ Post Looking for Work',
+    postSeek: '+ Post Looking for Work · Maintenance',
     viewList: 'Feed List',
     viewCalendar: 'Calendar Grid',
     calendarHint: 'Tap a date on the calendar to filter posts below to that day only',
@@ -676,6 +676,14 @@ export default function FiewTanHomePage() {
 
   useEffect(() => {
     if (!currentUser) return;
+    if (newPostType === 'seek') {
+      showToast(
+        lang === 'th'
+          ? 'โพสหางานปิดปรับปรุง'
+          : 'Looking-for-work posting is under maintenance.'
+      );
+      return;
+    }
     setProfileName(currentUser.name);
     setProfileCategory(currentUser.category);
     setProfileRateInfo(currentUser.rateInfo);
@@ -1524,7 +1532,15 @@ return () => {
 
 
   const handleOpenPostTab = (presetType?: PostType) => {
-    if (!requireAuth(presetType === 'seek' ? t.postSeek : t.postHire)) return;
+    if (presetType === 'seek') {
+      showToast(
+        lang === 'th'
+          ? 'โพสหางานปิดปรับปรุง'
+          : 'Looking-for-work posting is under maintenance.'
+      );
+      return;
+    }
+    if (!requireAuth(t.postHire)) return;
     if (presetType) setNewPostType(presetType);
     setActiveTab('post');
   };
@@ -2647,8 +2663,17 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleOpenPostTab('seek')}
-                    className="rounded-xl border border-rose-300/45 bg-black/55 py-2 text-xs font-extrabold text-rose-100 hover:bg-black/75"
+                    disabled
+                    aria-disabled="true"
+                    title={lang === 'th' ? 'ปิดปรับปรุง' : 'Under maintenance'}
+                    onClick={() =>
+                      showToast(
+                        lang === 'th'
+                          ? 'โพสหางานปิดปรับปรุง'
+                          : 'Looking-for-work posting is under maintenance.'
+                      )
+                    }
+                    className="cursor-not-allowed rounded-xl border border-rose-300/25 bg-black/40 py-2 text-xs font-extrabold text-rose-200/55 opacity-60"
                   >
                     {t.postSeek}
                   </button>
