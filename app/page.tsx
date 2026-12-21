@@ -1978,6 +1978,70 @@ return null;
     setActiveTab('jobs');
   };
 
+    const loadBookingsFromSupabase = async (userId: string) => {
+if (!supabase || !userId) return;
+const normalizedId = userId.trim().toLowerCase();
+const { data, error } = await supabase
+  .from('bookings')
+  .select('*')
+  .or(`hirer_id.ilike.${normalizedId},crew_id.ilike.${normalizedId}`)
+  .order('created_at', { ascending: false });
+
+if (error || !Array.isArray(data)) return;
+
+const mapped: JobBooking[] = data.map((row: Record<string, unknown>) => ({
+  id: String(row.id ?? ''),
+  postId: String(row.post_id ?? row.postId ?? ''),
+  postType: (row.post_type === 'seek' ? 'seek' : 'offer') as JobBooking['postType'],
+  jobTitle: String(row.job_title ?? ''),
+  category: String(row.category ?? 'sound') as JobBooking['category'],
+  hirerId: String(row.hirer_id ?? ''),
+  hirerName: String(row.hirer_name ?? ''),
+  crewId: String(row.crew_id ?? ''),
+  crewName: String(row.crew_name ?? ''),
+  crewBio: String(row.crew_bio ?? ''),
+  crewRateInfo: String(row.crew_rate_info ?? ''),
+  crewCategory: String(row.crew_category ?? row.category ?? 'sound') as JobBooking['crewCategory'],
+  crewRatingAvg: Number(row.crew_rating_avg ?? 5),
+  crewCompletedJobs: Number(row.crew_completed_jobs ?? 0),
+  status: (row.status === 'confirmed' ? 'confirmed' : 'pending_hirer') as JobBooking['status'],
+  ratingScore: row.rating_score == null ? null : Number(row.rating_score),
+  reviewText: String(row.review_text ?? ''),
+}));
+
+setBookings((prev) => {
+  const byId = new Map<string, JobBooking>();
+  for (const b of mapped) byId.set(b.id, b);
+  for (const b of prev) {
+    if (!byId.has(b.id)) byId.set(b.id, b);
+  }
+  const next = Array.from(byId.values());
+  safeSetStorage(`feeltan_bookings_${userId}`, JSON.stringify(next));
+  return next;
+});
+};
+
+useEffect(() => {
+  const uid = String(currentUser?.id ?? '').trim();
+  if (!uid || !supabase) return;
+  void loadBookingsFromSupabase(uid);
+
+  const channel = supabase
+    .channel(`feeltan-bookings-sync-${uid}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'bookings' },
+      () => {
+        void loadBookingsFromSupabase(uid);
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}, [currentUser?.id]);
+
   const handleHirerConfirmApplicant = (booking: JobBooking) => {
     if (!requireAuth(t.confirmApplicant)) return;
     if (!isBookingHirer(booking, posts, currentUser)) {
