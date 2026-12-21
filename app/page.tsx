@@ -2703,20 +2703,37 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
                     const postApplicants = bookings.filter((b) => b.postId === post.id);
                     const myApplied = currentUser
                       ? postApplicants.some((b) => {
-                          const candidates = [
+                          const rawB = b as unknown as Record<string, unknown>;
+                          const rawU = currentUser as unknown as Record<string, unknown>;
+                          const rawP = post as unknown as Record<string, unknown>;
+
+                          const bPostIds = [b.postId, rawB.post_id]
+                            .map((v) => String(v ?? '').trim().toLowerCase())
+                            .filter(Boolean);
+                          const pIds = [post.id, rawP.post_id]
+                            .map((v) => String(v ?? '').trim().toLowerCase())
+                            .filter(Boolean);
+                          if (bPostIds.length && pIds.length && !bPostIds.some((id) => pIds.includes(id))) {
+                            return false;
+                          }
+
+                          const userIds = [
                             currentUser.id,
-                            (currentUser as { authUserId?: string; email?: string; name?: string }).authUserId,
-                            (currentUser as { email?: string }).email,
+                            rawU.authUserId,
+                            rawU.auth_user_id,
+                            rawU.email,
                           ]
                             .map((v) => String(v ?? '').trim().toLowerCase())
                             .filter(Boolean);
-                          const bookingCrewIds = [
-                            b.crewId,
-                            (b as { crew_id?: string }).crew_id,
-                          ]
+                          const crewIds = [b.crewId, rawB.crew_id]
                             .map((v) => String(v ?? '').trim().toLowerCase())
                             .filter(Boolean);
-                          return bookingCrewIds.some((id) => candidates.includes(id));
+
+                          if (crewIds.some((id) => userIds.includes(id))) return true;
+
+                          const uName = String(currentUser.name ?? '').trim().toLowerCase();
+                          const cName = String(b.crewName ?? rawB.crew_name ?? '').trim().toLowerCase();
+                          return Boolean(uName && cName && uName === cName);
                         })
                       : false;
                     const countUnit =
