@@ -449,40 +449,72 @@ export default function AdminPage() {
         {tab === 'posts' && (
           <div className="space-y-3">
             {posts.length === 0 ? (
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-8 text-center text-xs text-zinc-500">
-                ยังไม่มีโพสต์ในตาราง posts
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 text-center text-sm text-zinc-400">
+                ยังไม่มีโพสต์งานในระบบ
               </div>
             ) : (
-              posts.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-white">
-                        {p.title || '(ไม่มีหัวข้อ)'}
-                      </span>
-                      {p.category && (
-                        <span className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300">
-                          {p.category}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-zinc-400">
-                      โดย {p.author_name || '-'} · {p.post_type || '-'} · งบ {p.budget || '-'}
-                    </p>
-                    {p.description && <p className="text-xs text-zinc-300">{p.description}</p>}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void deletePost(p.id)}
-                    className="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-950"
+              posts.map((p) => {
+                const postRecord = p as unknown as Record<string, unknown>;
+                const pickStr = (key: string) =>
+                  typeof postRecord[key] === 'string' ? String(postRecord[key]) : '';
+                const title = pickStr('title') || 'โพสต์งาน';
+                const detail = pickStr('description') || pickStr('content') || '';
+                const budgetVal = postRecord.budget;
+                const ratePart =
+                  pickStr('rate_info') ||
+                  (typeof budgetVal === 'string' || typeof budgetVal === 'number'
+                    ? `งบ ${budgetVal}`
+                    : '');
+                const meta = [pickStr('type'), pickStr('category'), pickStr('location'), ratePart]
+                  .filter(Boolean)
+                  .join(' · ');
+                const author =
+                  pickStr('author_name') || pickStr('user_id') || pickStr('author_id') || '-';
+                const created = p.created_at
+                  ? new Date(p.created_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+                  : '-';
+                return (
+                  <div
+                    key={p.id}
+                    className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 md:flex-row md:items-start md:justify-between"
                   >
-                    ลบโพสต์
-                  </button>
-                </div>
-              ))
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-white">{title}</span>
+                        {meta && (
+                          <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+                            {meta}
+                          </span>
+                        )}
+                      </div>
+                      {detail && (
+                        <p className="whitespace-pre-wrap text-sm text-zinc-300 break-words">
+                          {detail}
+                        </p>
+                      )}
+                      <div className="text-xs text-zinc-500">
+                        ผู้โพสต์: <span className="text-zinc-300">{author}</span> · สร้างเมื่อ: {created} · ID: {p.id}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Link
+                        href={`/?post=${encodeURIComponent(p.id)}`}
+                        target="_blank"
+                        className="rounded border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+                      >
+                        เปิดดูหน้าเว็บ
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void deletePost(p.id)}
+                        className="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-950"
+                      >
+                        ลบโพสต์
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         )}
