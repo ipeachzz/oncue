@@ -2172,6 +2172,41 @@ const handleHirerConfirmApplicant = (booking: JobBooking) => {
       lang === 'th' ? 'ยืนยันผู้สมัครแล้ว' : 'Applicant Confirmed',
       `ยืนยัน "${booking.crewName}" สำหรับ "${booking.jobTitle}"`
     );
+    safeSetStorage(
+      'feeltan_bookings',
+      JSON.stringify(
+        bookings.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed' as const } : b))
+      )
+    );
+    safeSetStorage(
+      'feeltan_posts',
+      JSON.stringify(
+        posts.map((p) => (p.id === booking.postId ? { ...p, isClosed: true } : p))
+      )
+    );
+    broadcastLiveSync('bookings_changed');
+    broadcastLiveSync('posts_changed');
+
+    if (supabase) {
+      void (async () => {
+        const { error: bookingErr } = await supabase
+          .from('bookings')
+          .update({ status: 'confirmed' })
+          .eq('id', booking.id);
+        if (bookingErr) {
+          console.warn('Supabase confirm booking failed:', bookingErr);
+        }
+
+        const { error: postErr } = await supabase
+          .from('posts')
+          .update({ is_closed: true })
+          .eq('id', booking.postId);
+        if (postErr) {
+          console.warn('Supabase close post failed:', postErr);
+        }
+      })();
+    }
+
   };
 
   const handleHirerCancelApplicant = (booking: JobBooking) => {
