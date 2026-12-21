@@ -1660,6 +1660,131 @@ return () => {
   return null;
 };
 
+  useEffect(() => {
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel('feeltan-bookings-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings' },
+        (payload) => {
+          const eventType = payload.eventType;
+          const row = (payload.new || payload.old) as Record<string, unknown> | null;
+          if (!row) return;
+
+          const rowId = String(row.id ?? '');
+          const postId = String(row.post_id ?? row.postId ?? '');
+          const crewId = String(row.crew_id ?? row.crewId ?? '');
+          const hirerId = String(row.hirer_id ?? row.hirerId ?? '');
+          const status = String(row.status ?? 'pending_hirer');
+          const crewName = String(row.crew_name ?? row.crewName ?? 'ผู้สมัคร');
+          const jobTitle = String(row.job_title ?? row.jobTitle ?? 'โพสต์งาน');
+
+          const myId = String(currentUser?.id ?? '');
+          const isMyPost =
+            Boolean(myId) &&
+            (hirerId === myId ||
+              posts.some(
+                (p) =>
+                  String(p.id) === postId &&
+                  String(p.authorId ?? (p as { author_id?: string }).author_id ?? '') === myId
+              ));
+          const isMyBooking = Boolean(myId) && crewId === myId;
+
+          if (eventType === 'INSERT') {
+            setBookings((prev) => {
+              const filtered = prev.filter(
+                (b) =>
+                  String(b.id) !== rowId &&
+                  !(String(b.postId) === postId && String(b.crewId) === crewId)
+              );
+              const existing = prev.find(
+                (b) =>
+                  String(b.id) === rowId ||
+                  (String(b.postId) === postId && String(b.crewId) === crewId)
+              );
+              const mapped: JobBooking = {
+                ...(existing ?? ({} as JobBooking)),
+                id: rowId || existing?.id || `${postId}-${crewId}`,
+                postId: postId || existing?.postId || '',
+                crewId: crewId || existing?.crewId || '',
+                hirerId: hirerId || existing?.hirerId || '',
+                crewName: crewName || existing?.crewName || 'ผู้สมัคร',
+                jobTitle: jobTitle || existing?.jobTitle || 'โพสต์งาน',
+                status: (status as JobBooking['status']) || existing?.status || 'pending_hirer',
+              };
+              const next = [...filtered, mapped];
+              safeSetStorage('feeltan_bookings', JSON.stringify(next));
+              return next;
+            });
+
+            if (isMyPost && !isMyBooking) {
+              const msg =
+                lang === 'th'
+                  ? `มีคนสมัครใหม่: "${crewName}" ใน "${jobTitle}"`
+                  : `New applicant: "${crewName}" on "${jobTitle}"`;
+              showToast(msg);
+              pushNotification(
+                lang === 'th' ? 'แจ้งเตือนสมัครงานเรียลไทม์' : 'Realtime Application',
+                msg
+              );
+            }
+          } else if (eventType === 'UPDATE') {
+            setBookings((prev) => {
+              const next = prev.map((b) =>
+                String(b.id) === rowId ||
+                (String(b.postId) === postId && String(b.crewId) === crewId)
+                  ? { ...b, status: (status as JobBooking['status']) || b.status }
+                  : b
+              );
+              safeSetStorage('feeltan_bookings', JSON.stringify(next));
+              return next;
+            });
+
+            if (isMyBooking && status === 'confirmed') {
+              const msg =
+                lang === 'th'
+                  ? `โพสต์ "${jobTitle}" ยืนยันรับคุณเข้าทำงานแล้ว`
+                  : `You were confirmed for "${jobTitle}"`;
+              showToast(msg);
+              pushNotification(
+                lang === 'th' ? 'ได้รับการยืนยันแล้ว' : 'Booking Confirmed',
+                msg
+              );
+            }
+          } else if (eventType === 'DELETE') {
+            setBookings((prev) => {
+              const next = prev.filter(
+                (b) =>
+                  String(b.id) !== rowId &&
+                  !(postId && crewId && String(b.postId) === postId && String(b.crewId) === crewId)
+              );
+              safeSetStorage('feeltan_bookings', JSON.stringify(next));
+              return next;
+            });
+
+            if (isMyPost && !isMyBooking) {
+              const msg =
+                lang === 'th'
+                  ? `"${crewName}" ยกเลิกการสมัครใน "${jobTitle}"`
+                  : `"${crewName}" cancelled application for "${jobTitle}"`;
+              showToast(msg);
+              pushNotification(
+                lang === 'th' ? 'ยกเลิกการสมัคร' : 'Application Cancelled',
+                msg
+              );
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [currentUser?.id, lang, posts]);
+
 const handleAcceptOrApplyJob = (post: JobPost) => {
     const actionLabel = post.postType === 'seek' ? t.applySeekJob : t.acceptJob;
     if (!requireAuth(actionLabel)) return;
