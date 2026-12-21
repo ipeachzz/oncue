@@ -389,6 +389,12 @@ const toValidUuid = (raw: string): string => {
 };
 
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const sanitizeUuid = (value: unknown): string | null => {
+  const s = String(value ?? '').trim();
+  return UUID_REGEX.test(s) ? s : null;
+};
+
 const hasUserActedOnPost = (
   bookingsList: Array<{ postId?: string; post_id?: string; crewId?: string; crew_id?: string; hirerId?: string; hirer_id?: string; applicantId?: string }>,
   postId: string,
@@ -1724,9 +1730,9 @@ return () => {
           post_type: booking.postType,
           job_title: booking.jobTitle,
           category: booking.category,
-          hirer_id: booking.hirerId,
+          hirer_id: sanitizeUuid(booking.hirerId),
           hirer_name: booking.hirerName,
-          crew_id: booking.crewId,
+          crew_id: sanitizeUuid(booking.crewId),
           crew_name: booking.crewName,
           crew_bio: booking.crewBio,
           crew_rate_info: booking.crewRateInfo,
