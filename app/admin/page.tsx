@@ -155,7 +155,10 @@ export default function AdminPage() {
   };
 
   const toggleBan = async (u: ProfileRow) => {
-    if (!supabase) return;
+    if (!supabase) {
+      setMessage('ยังไม่ได้เชื่อมต่อ Supabase');
+      return;
+    }
     if (isUserCurrentlyBanned(u)) {
       const { error } = await supabase
         .from('profiles')
@@ -298,7 +301,7 @@ export default function AdminPage() {
           </div>
         </div>
       {banTargetUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-zinc-100 shadow-2xl">
             <h2 className="text-lg font-semibold">กำหนดเวลาแบนผู้ใช้</h2>
             <p className="mt-1 text-sm text-zinc-400">
