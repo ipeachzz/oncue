@@ -436,46 +436,6 @@ export default function FiewTanHomePage() {
     [unreadCounts]
   );
 
-  useEffect(() => {
-    if (!supabase || !currentUser) return;
-    const myId = String(currentUser.id);
-
-    const loadUnread = async () => {
-      if (!supabase) return;
-      const { data, error } = await supabase
-        .from('chat_messages')
-        .select('booking_id, sender_id')
-        .eq('is_read', false)
-        .neq('sender_id', myId);
-      if (error || !data) return;
-      const counts: Record<string, number> = {};
-      for (const row of data) {
-        const bId = String(row.booking_id);
-        counts[bId] = (counts[bId] ?? 0) + 1;
-      }
-      setUnreadCounts(counts);
-    };
-
-    void loadUnread();
-
-    const channel = supabase
-      .channel(`unread-badges-${myId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
-        () => {
-          void loadUnread();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase?.removeChannel(channel);
-    };
-  }, [currentUser]);
-
-
-
   const getBanInfo = (user: Pick<UserAccount, 'isBanned' | 'bannedUntil'> | null | undefined) => {
     if (!user?.isBanned) return { active: false, untilText: null as string | null };
     const until = user.bannedUntil ? new Date(user.bannedUntil) : null;
@@ -612,6 +572,67 @@ export default function FiewTanHomePage() {
 
   const [posts, setPosts] = useState<JobPost[]>([]);
   const [bookings, setBookings] = useState<JobBooking[]>([]);
+
+  useEffect(() => {
+    if (!supabase || !currentUser) {
+      setUnreadCounts({});
+      return;
+    }
+    const myId = String(currentUser.id);
+    const myBookingIds = new Set(
+      (bookings || [])
+        .filter((b) => {
+          const rec = b as unknown as Record<string, unknown>;
+          const ownerId = String(rec.user_id ?? rec.owner_id ?? rec.employer_id ?? rec.poster_id ?? '');
+          const applicantId = String(rec.applicant_id ?? rec.worker_id ?? rec.talent_id ?? rec.candidate_id ?? '');
+          return ownerId === myId || applicantId === myId;
+        })
+        .map((b) => String((b as unknown as Record<string, unknown>).id ?? ''))
+    );
+
+    const loadUnread = async () => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('booking_id, sender_id')
+        .eq('is_read', false)
+        .neq('sender_id', myId);
+      if (error || !data) return;
+
+      const counts: Record<string, number> = {};
+      for (const row of data) {
+        const bId = String(row.booking_id);
+        if (myBookingIds.size > 0 && !myBookingIds.has(bId)) continue;
+        counts[bId] = (counts[bId] ?? 0) + 1;
+      }
+      setUnreadCounts(counts);
+    };
+
+    void loadUnread();
+
+    const channel = supabase
+      .channel(`unread-badges-${myId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
+        (payload) => {
+          const row = payload.new as { booking_id?: string; sender_id?: string };
+          const bId = String(row?.booking_id ?? '');
+          const senderId = String(row?.sender_id ?? '');
+          if (!bId || senderId === myId) return;
+          if (myBookingIds.size > 0 && !myBookingIds.has(bId)) return;
+          void loadUnread();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [currentUser, bookings]);
+
+
+
 
   useEffect(() => {
     try {
