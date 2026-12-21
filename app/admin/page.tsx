@@ -134,7 +134,8 @@ export default function AdminPage() {
   const toggleVerify = async (u: ProfileRow) => {
     if (!supabase) return;
     const nextVal = !Boolean(u.is_verified);
-    const { error } = await supabase.from('profiles').update({ is_verified: nextVal }).eq('id', u.id);
+    const { data, error } = await supabase.from('profiles').update({ is_verified: nextVal }).eq('id', u.id).select('id');
+    if (!error && (!data || data.length === 0)) { setMessage('อัปเดต Verified ไม่ได้ (0 แถว — ตรวจ RLS/Policy ของ profiles)'); return; }
     if (error) {
       setMessage(`อัปเดต Verified ไม่สำเร็จ: ${error.message}`);
       return;
@@ -160,10 +161,12 @@ export default function AdminPage() {
       return;
     }
     if (isUserCurrentlyBanned(u)) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .update({ is_banned: false, banned_until: null })
-        .eq('id', u.id);
+        .eq('id', u.id)
+        .select('id');
+      if (!error && (!data || data.length === 0)) { setMessage('ปลดแบนไม่ได้ (0 แถว — ตรวจ RLS/Policy ของ profiles)'); return; }
       if (error) {
         setMessage(`ปลดแบนไม่สำเร็จ: ${error.message}`);
         return;
@@ -198,10 +201,12 @@ export default function AdminPage() {
     }
 
     setBanSubmitting(true);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .update({ is_banned: true, banned_until: bannedUntilIso })
-      .eq('id', banTargetUser.id);
+      .eq('id', banTargetUser.id)
+      .select('id');
+    if (!error && (!data || data.length === 0)) { setBanSubmitting(false); setMessage('แบนไม่ได้ (0 แถว — ตรวจ RLS/Policy ของ profiles)'); return; }
     setBanSubmitting(false);
 
     if (error) {

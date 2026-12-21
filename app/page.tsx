@@ -894,7 +894,23 @@ export default function FiewTanHomePage() {
               ratingAvg: existing?.ratingAvg ?? 0.0,
             });
           });
-          return Array.from(byEmail.values());
+          const mergedUsers = Array.from(byEmail.values());
+          setCurrentUser((prevUser) => {
+            if (!prevUser) return prevUser;
+            const matched = mergedUsers.find(
+              (u) =>
+                (prevUser.email && u.email.toLowerCase() === prevUser.email.toLowerCase()) ||
+                (prevUser.id && u.id === prevUser.id)
+            );
+            if (!matched) return prevUser;
+            return {
+              ...prevUser,
+              isVerified: matched.isVerified,
+              isBanned: matched.isBanned,
+              bannedUntil: matched.bannedUntil ?? null,
+            };
+          });
+          return mergedUsers;
         });
       }
 
