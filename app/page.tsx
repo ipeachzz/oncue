@@ -1127,7 +1127,10 @@ export default function FiewTanHomePage() {
         setPosts(mapped);
       }
 
-      const activeUid = String(currentUser?.id ?? '');
+      const rawUid = String(currentUser?.id ?? '').trim();
+      const activeUid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawUid)
+        ? rawUid
+        : '';
       const { data: dbBookings } = activeUid
         ? await supabase
             .from('bookings')
@@ -2218,9 +2221,13 @@ return () => {
             const next = prev.map((b) =>
               b.id === booking.id ? { ...b, crewId: resolvedCrewUuid } : b
             );
-            const syncUid = String(currentUser?.id ?? resolvedCrewUuid ?? '').trim();
-            if (syncUid) {
-              safeSetStorage(`feeltan_bookings_${syncUid}`, JSON.stringify(next));
+            const syncUids = Array.from(
+              new Set(
+                [String(currentUser?.id ?? '').trim(), String(resolvedCrewUuid ?? '').trim()].filter(Boolean)
+              )
+            );
+            for (const uid of syncUids) {
+              safeSetStorage(`feeltan_bookings_${uid}`, JSON.stringify(next));
             }
             return next;
           });
