@@ -1916,9 +1916,16 @@ return () => {
 
     const refreshFromCloud = async () => {
       try {
+        const syncUid = String(currentUser?.id ?? '');
         const [{ data: cloudPosts }, { data: cloudBookings }] = await Promise.all([
           supabase.from('posts').select('*').order('created_at', { ascending: false }),
-          supabase.from('bookings').select('*').order('created_at', { ascending: false }),
+          syncUid
+            ? supabase
+                .from('bookings')
+                .select('*')
+                .or(`hirer_id.eq.${syncUid},crew_id.eq.${syncUid}`)
+                .order('created_at', { ascending: false })
+            : Promise.resolve({ data: [] }),
         ]);
 
         if (Array.isArray(cloudPosts)) {
@@ -2071,7 +2078,7 @@ const handleAcceptOrApplyJob = (post: JobPost) => {
 
       setBookings((prev) => {
         const nextBookings = prev.filter((b) => !isMyBooking(b));
-        safeSetStorage('feeltan_bookings', JSON.stringify(nextBookings));
+        const syncUid = String(currentUser?.id ?? ''); if (syncUid) safeSetStorage(`feeltan_bookings_${syncUid}`, JSON.stringify(nextBookings));
         broadcastLiveSync('bookings_changed');
         return nextBookings;
       });
