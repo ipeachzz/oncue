@@ -10,6 +10,10 @@ import { CompleteJobModal } from '@/components/CompleteJobModal';
 import ChatModal from '@/components/ChatModal';
 import { supabase } from '@/lib/supabase';
 
+const isValidUuid = (val: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+
+
 type Lang = 'th' | 'en';
 type PostType = 'hire' | 'seek';
 type BookingStatus = 'pending_hirer' | 'confirmed' | 'pending_hirer_completion' | 'completed';
@@ -1405,11 +1409,12 @@ return () => {
         : `Signed in as ${account.name}`
     );
 
-    if (supabase && account) {
+    const validAccountId = toValidUuid(String(account?.id ?? ''));
+    if (supabase && account && validAccountId && isValidUuid(validAccountId)) {
       supabase
         .from('profiles')
         .upsert({
-          id: toValidUuid(String(account.id ?? "")),
+          id: validAccountId,
           full_name: account.name ?? '',
           username: account.username ?? '',
           email: account.email ?? '',
@@ -1565,26 +1570,28 @@ return () => {
           .select('id')
           .eq('email', cleanEmail)
           .maybeSingle();
-        const profileUid =
+        const candidateUid =
           String(existingByEmail?.id ?? '').trim() ||
-          sanitizeUuid(newAccount.id) ||
-          newAccount.id;
-        const { error: profErr } = await upsertProfileDetails(supabase, {
-          userId: profileUid,
-          username: cleanUsername,
-          firstName: authFirstName || cleanName,
-          lastName: authLastName,
-          phone: authPhone,
-          email: cleanEmail,
-          lineId: authLineId,
-        });
-        if (profErr) {
-          console.error('Profile details upsert error:', profErr.message, profErr.code, profErr.details);
-          showToast(
-            lang === 'th'
-              ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${profErr.message}`
-              : `Profile save failed: ${profErr.message}`
-          );
+          String(sanitizeUuid(newAccount.id) ?? '').trim() ||
+          String(newAccount.id ?? '').trim();
+        if (isValidUuid(candidateUid)) {
+          const { error: profErr } = await upsertProfileDetails(supabase, {
+            userId: candidateUid,
+            username: cleanUsername,
+            firstName: authFirstName || cleanName,
+            lastName: authLastName,
+            phone: authPhone,
+            email: cleanEmail,
+            lineId: authLineId,
+          });
+          if (profErr) {
+            console.error('Profile details upsert error:', profErr.message, profErr.code, profErr.details);
+            showToast(
+              lang === 'th'
+                ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${profErr.message}`
+                : `Profile save failed: ${profErr.message}`
+            );
+          }
         }
       }
 
