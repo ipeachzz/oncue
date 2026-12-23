@@ -1379,8 +1379,16 @@ return () => {
         ratingAvg: 0.0,
       };
       if (supabase) {
-        const profileUid = sanitizeUuid(newAccount.id) || newAccount.id;
-        void upsertProfileDetails(supabase, {
+        const { data: existingByEmail } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('email', cleanEmail)
+          .maybeSingle();
+        const profileUid =
+          String(existingByEmail?.id ?? '').trim() ||
+          sanitizeUuid(newAccount.id) ||
+          newAccount.id;
+        const { error: profErr } = await upsertProfileDetails(supabase, {
           userId: profileUid,
           username: cleanUsername,
           firstName: authFirstName || cleanName,
@@ -1388,9 +1396,15 @@ return () => {
           phone: authPhone,
           email: cleanEmail,
           lineId: authLineId,
-        }).then(({ error }) => {
-          if (error) console.warn('Profile details upsert warning:', error.message);
         });
+        if (profErr) {
+          console.error('Profile details upsert error:', profErr.message, profErr.code, profErr.details);
+          showToast(
+            lang === 'th'
+              ? `บันทึกโปรไฟล์ไม่สำเร็จ: ${profErr.message}`
+              : `Profile save failed: ${profErr.message}`
+          );
+        }
       }
 
       finalizeUserSession(newAccount, true);
