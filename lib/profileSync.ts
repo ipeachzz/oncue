@@ -8,25 +8,26 @@ export type ProfileRegistrationInput = {
   phone: string;
   email: string;
   lineId: string;
+  passwordHint?: string;
 };
 
 export async function upsertProfileDetails(
   supabase: SupabaseClient,
   input: ProfileRegistrationInput
 ) {
-  const fullName = `${input.firstName.trim()} ${input.lastName.trim()}`.trim();
+  const payload: Record<string, string> = {
+    id: input.userId,
+    username: input.username.trim(),
+    first_name: input.firstName.trim(),
+    last_name: input.lastName.trim(),
+    phone: input.phone.trim(),
+    email: input.email.trim(),
+    line_id: input.lineId.trim(),
+  };
 
-  return supabase.from('profiles').upsert(
-    {
-      id: input.userId,
-      username: input.username.trim(),
-      display_name: fullName || input.username.trim(),
-      first_name: input.firstName.trim(),
-      last_name: input.lastName.trim(),
-      phone: input.phone.trim(),
-      email: input.email.trim(),
-      line_id: input.lineId.trim(),
-    },
-    { onConflict: 'id' }
-  );
+  if (input.passwordHint !== undefined) {
+    payload.password_hint = input.passwordHint;
+  }
+
+  return supabase.from('profiles').upsert(payload, { onConflict: 'id' });
 }
