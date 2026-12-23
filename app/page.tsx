@@ -388,11 +388,8 @@ function toISODate(year: number, monthZeroBased: number, day: number): string {
 
 const toValidUuid = (raw: string): string => {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if (uuidRegex.test(raw)) return raw;
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return "10000000-1000-4000-8000-100000000000";
+  const trimmed = String(raw ?? '').trim();
+  return uuidRegex.test(trimmed) ? trimmed : '';
 };
 
 
@@ -1521,7 +1518,9 @@ return () => {
         const { data: existingProfile } = await supabase
           .from('profiles')
           .select('id')
-          .eq('email', cleanEmail)
+          .ilike('email', cleanEmail)
+          .order('created_at', { ascending: false })
+          .limit(1)
           .maybeSingle();
         if (existingProfile) isDupInDb = true;
       }
