@@ -1137,68 +1137,82 @@ export default function FiewTanHomePage() {
       if (!supabase) return;
 
       const { data: dbProfiles } = await supabase.from('profiles').select('*');
-      if (mounted && dbProfiles && dbProfiles.length > 0) {
-        setUsersList((prev) => {
-          const byEmail = new Map<string, UserAccount>();
-          prev.forEach((u) => byEmail.set(u.email.toLowerCase(), u));
-          dbProfiles.forEach((row: Record<string, unknown>) => {
-            const emailStr = String(row.email ?? '').trim().toLowerCase();
-            if (!emailStr) return;
-            const existing = byEmail.get(emailStr);
-            byEmail.set(emailStr, {
-              id: String(row.id ?? existing?.id ?? `user-${emailStr}`),
-              name: String(row.full_name ?? existing?.name ?? emailStr.split('@')[0]),
-              username: String(row.username ?? existing?.username ?? emailStr.split('@')[0]),
-              password: existing?.password,
-              email: emailStr,
-           bio: String(row.bio ?? existing?.bio ?? ''),
-           bioImages: [
-             String(
-               (Array.isArray(row.bio_images) && row.bio_images[0]) ||
-                 (Array.isArray(existing?.bioImages) && existing.bioImages[0]) ||
-                 ''
-             ),
-             String(
-               (Array.isArray(row.bio_images) && row.bio_images[1]) ||
-                 (Array.isArray(existing?.bioImages) && existing.bioImages[1]) ||
-                 ''
-             ),
-             String(
-               (Array.isArray(row.bio_images) && row.bio_images[2]) ||
-                 (Array.isArray(existing?.bioImages) && existing.bioImages[2]) ||
-                 ''
-             ),
-           ] as [string, string, string],
-           avatarUrl: String(row.avatar_url ?? existing?.avatarUrl ?? ''),
-              category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
-                ? String(row.category)
-                : existing?.category ?? 'sound_en') as CrewCategoryKey,
-              rateInfo: String(row.rate_info ?? existing?.rateInfo ?? 'ตกลงหน้างาน'),
-              isBanned: Boolean(row.is_banned ?? existing?.isBanned ?? false),
-              bannedUntil: (row.banned_until as string | null | undefined) ?? existing?.bannedUntil ?? null,
-              isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
-              completedJobs: existing?.completedJobs ?? 0,
-              ratingSum: existing?.ratingSum ?? 0,
-              ratingAvg: existing?.ratingAvg ?? 0.0,
-            });
+      if (mounted && Array.isArray(dbProfiles)) {
+        const prevByEmail = new Map<string, UserAccount>();
+        usersList.forEach((u) => prevByEmail.set(u.email.toLowerCase(), u));
+
+        const dbEmails = new Set<string>();
+        const nextUsers: UserAccount[] = [];
+
+        dbProfiles.forEach((row: Record<string, unknown>) => {
+          const emailStr = String(row.email ?? '').trim().toLowerCase();
+          if (!emailStr) return;
+          dbEmails.add(emailStr);
+          const existing = prevByEmail.get(emailStr);
+          nextUsers.push({
+            id: String(row.id ?? existing?.id ?? `user-${emailStr}`),
+            name: String(row.full_name ?? existing?.name ?? emailStr.split('@')[0]),
+            username: String(row.username ?? existing?.username ?? emailStr.split('@')[0]),
+            password: existing?.password,
+            email: emailStr,
+            bio: String(row.bio ?? existing?.bio ?? ''),
+            bioImages: [
+              String(
+                (Array.isArray(row.bio_images) && row.bio_images[0]) ||
+                  (Array.isArray(existing?.bioImages) && existing.bioImages[0]) ||
+                  ''
+              ),
+              String(
+                (Array.isArray(row.bio_images) && row.bio_images[1]) ||
+                  (Array.isArray(existing?.bioImages) && existing.bioImages[1]) ||
+                  ''
+              ),
+              String(
+                (Array.isArray(row.bio_images) && row.bio_images[2]) ||
+                  (Array.isArray(existing?.bioImages) && existing.bioImages[2]) ||
+                  ''
+              ),
+            ] as [string, string, string],
+            avatarUrl: String(row.avatar_url ?? existing?.avatarUrl ?? ''),
+            category: (['sound_en', 'lighting', 'sound_cue', 'av_cue'].includes(String(row.category))
+              ? String(row.category)
+              : existing?.category ?? 'sound_en') as CrewCategoryKey,
+            rateInfo: String(row.rate_info ?? existing?.rateInfo ?? 'ตกลงหน้างาน'),
+            isBanned: Boolean(row.is_banned ?? existing?.isBanned ?? false),
+            bannedUntil: (row.banned_until as string | null | undefined) ?? existing?.bannedUntil ?? null,
+            isVerified: Boolean(row.is_verified ?? existing?.isVerified ?? false),
+            completedJobs: existing?.completedJobs ?? 0,
+            ratingSum: existing?.ratingSum ?? 0,
+            ratingAvg: existing?.ratingAvg ?? 0.0,
           });
-          const mergedUsers = Array.from(byEmail.values());
-          setCurrentUser((prevUser) => {
-            if (!prevUser) return prevUser;
-            const matched = mergedUsers.find(
-              (u) =>
-                (prevUser.email && u.email.toLowerCase() === prevUser.email.toLowerCase()) ||
-                (prevUser.id && u.id === prevUser.id)
-            );
-            if (!matched) return prevUser;
-            return {
-              ...prevUser,
-              isVerified: matched.isVerified,
-              isBanned: matched.isBanned,
-              bannedUntil: matched.bannedUntil ?? null,
-            };
-          });
-          return mergedUsers;
+        });
+
+        setUsersList(nextUsers);
+        try {
+          localStorage.setItem('feeltan_users_list', JSON.stringify(nextUsers));
+        } catch {}
+
+        setCurrentUser((prevUser) => {
+          if (!prevUser) return prevUser;
+          const prevEmail = String(prevUser.email ?? '').trim().toLowerCase();
+          const matched = nextUsers.find(
+            (u) =>
+              (prevEmail && u.email.toLowerCase() === prevEmail) ||
+              (prevUser.id && u.id === prevUser.id)
+          );
+          if (!matched) {
+            try {
+              localStorage.removeItem('feeltan_current_user');
+              localStorage.removeItem('oncue_current_user');
+            } catch {}
+            return null;
+          }
+          return {
+            ...prevUser,
+            isVerified: matched.isVerified,
+            isBanned: matched.isBanned,
+            bannedUntil: matched.bannedUntil ?? null,
+          };
         });
       }
 
