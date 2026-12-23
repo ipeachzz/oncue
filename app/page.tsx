@@ -1300,6 +1300,55 @@ return () => {
     }
   };
 
+  
+  useEffect(() => {
+    if (!currentUser) return;
+    const kickOut = () => {
+      setCurrentUser(null);
+      try {
+        localStorage.removeItem('feeltan_current_user');
+        localStorage.removeItem('currentUser');
+      } catch {}
+      if (supabase?.auth) {
+        void supabase.auth.signOut();
+      }
+      showToast(lang === 'th' ? 'บัญชีนี้ถูกลบออกจากระบบแล้ว' : 'This account has been removed.');
+    };
+    const isRevoked = (ids: string[] = [], emails: string[] = [], usernames: string[] = []) => {
+      const curId = String((currentUser as { id?: string }).id || '');
+      const curEmail = String((currentUser as { email?: string }).email || '').toLowerCase();
+      const curUser = String((currentUser as { username?: string }).username || '').toLowerCase();
+      return (
+        (curId && ids.includes(curId)) ||
+        (curEmail && emails.includes(curEmail)) ||
+        (curUser && usernames.includes(curUser))
+      );
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== 'feeltan_revoked_users' || !e.newValue) return;
+      try {
+        const list = JSON.parse(e.newValue);
+        if (Array.isArray(list) && list.some((item) => isRevoked(item.ids, item.emails, item.usernames))) {
+          kickOut();
+        }
+      } catch {}
+    };
+    let ch: BroadcastChannel | null = null;
+    try {
+      ch = new BroadcastChannel('feeltan-auth-sync');
+      ch.onmessage = (ev) => {
+        if (ev.data?.type === 'USER_DELETED' && isRevoked(ev.data.ids, ev.data.emails, ev.data.usernames)) {
+          kickOut();
+        }
+      };
+    } catch {}
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      ch?.close();
+    };
+  }, [currentUser, lang, showToast]);
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 

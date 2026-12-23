@@ -46,6 +46,27 @@ interface BookingRow {
   created_at?: string | null;
 }
 
+
+const broadcastUserRevoked = (userId: string, email?: string, username?: string) => {
+  if (typeof window === 'undefined') return;
+  const payload = {
+    ids: [userId].filter(Boolean),
+    emails: [email?.toLowerCase()].filter(Boolean),
+    usernames: [username?.toLowerCase()].filter(Boolean),
+    at: Date.now(),
+  };
+  try {
+    const prev = JSON.parse(localStorage.getItem('feeltan_revoked_users') || '[]');
+    const next = Array.isArray(prev) ? [...prev, payload].slice(-50) : [payload];
+    localStorage.setItem('feeltan_revoked_users', JSON.stringify(next));
+  } catch {}
+  try {
+    const ch = new BroadcastChannel('feeltan-auth-sync');
+    ch.postMessage({ type: 'USER_DELETED', ...payload });
+    ch.close();
+  } catch {}
+};
+
 export default function AdminPage() {
   const [authed, setAuthed] = useState(false);
   const [username, setUsername] = useState('');
@@ -236,11 +257,15 @@ export default function AdminPage() {
     if (!supabase) return;
     const label = u.username || u.email || u.id;
     if (!window.confirm(`ยืนยันลบบัญชี "${label}" ? ข้อมูลโปรไฟล์นี้จะถูกลบออกจากระบบ`)) return;
-    const { error } = await supabase.from('profiles').delete().eq('id', u.id);
+    const { error } = await supabase.from('bookings').delete().or(`user_id.eq.${u.id},applicant_id.eq.${u.id}`);
+      await supabase.from('notifications').delete().eq('user_id', u.id);
+      await supabase.from('posts').delete().eq('owner_id', u.id);
+      await supabase.from('profiles').delete().eq('id', u.id);
     if (error) {
       setMessage(`ลบบัญชีไม่สำเร็จ: ${error.message}`);
       return;
     }
+    broadcastUserRevoked(u.id, u.email ?? undefined, u.username ?? undefined);
     setUsers((prev) => prev.filter((row) => row.id !== u.id));
   };
 
