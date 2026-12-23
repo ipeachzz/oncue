@@ -399,6 +399,29 @@ const sanitizeUuid = (value: unknown): string | null => {
 };
 
 
+
+const isUserRevokedLocally = (userId?: string, email?: string, username?: string) => {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem('feeltan_revoked_users');
+    if (!raw) return false;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return false;
+    const id = String(userId || '').trim();
+    const em = String(email || '').trim().toLowerCase();
+    const un = String(username || '').trim().toLowerCase();
+    return list.some((entry) => {
+      if (!entry || typeof entry !== 'object') return false;
+      const ids = Array.isArray(entry.ids) ? entry.ids.map(String) : [];
+      const emails = Array.isArray(entry.emails) ? entry.emails.map((x: unknown) => String(x).toLowerCase()) : [];
+      const usernames = Array.isArray(entry.usernames) ? entry.usernames.map((x: unknown) => String(x).toLowerCase()) : [];
+      return (id && ids.includes(id)) || (em && emails.includes(em)) || (un && usernames.includes(un));
+    });
+  } catch {
+    return false;
+  }
+};
+
 export default function FiewTanHomePage() {
   const [lang, setLang] = useState<Lang>('th');
   const t = UI_COPY[lang];
@@ -510,6 +533,46 @@ export default function FiewTanHomePage() {
   useEffect(() => {
     safeSetStorage("feeltan_users_list", JSON.stringify(usersList));
   }, [usersList]);
+
+  useEffect(() => {
+    const pruneRevokedUsers = () => {
+      try {
+        const raw = window.localStorage.getItem('feeltan_revoked_users');
+        if (!raw) return;
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list) || list.length === 0) return;
+
+        const revokedIds = new Set<string>();
+        const revokedEmails = new Set<string>();
+        const revokedUsers = new Set<string>();
+        for (const entry of list) {
+          if (!entry || typeof entry !== 'object') continue;
+          for (const id of entry.ids || []) revokedIds.add(String(id));
+          for (const em of entry.emails || []) revokedEmails.add(String(em).toLowerCase());
+          for (const un of entry.usernames || []) revokedUsers.add(String(un).toLowerCase());
+        }
+
+        setUsersList((prev) =>
+          prev.filter((item) => {
+            if (!item || typeof item !== 'object') return true;
+            const row = item as { id?: string; email?: string; username?: string };
+            const id = String(row.id || '');
+            const em = String(row.email || '').toLowerCase();
+            const un = String(row.username || '').toLowerCase();
+            return !revokedIds.has(id) && !revokedEmails.has(em) && !revokedUsers.has(un);
+          })
+        );
+      } catch {}
+    };
+
+    pruneRevokedUsers();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'feeltan_revoked_users') pruneRevokedUsers();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
 
 
 
@@ -1255,6 +1318,10 @@ return () => {
           )
         : [account, ...prev];
     });
+    if (isUserRevokedLocally(account?.id, account?.email, account?.username)) {
+      showToast(lang === 'th' ? 'บัญชีนี้ถูกลบออกจากระบบแล้ว' : 'This account has been removed.');
+      return;
+    }
     setCurrentUser(account);
     setAuthModalOpen(false);
     setPendingActionMessage('');
