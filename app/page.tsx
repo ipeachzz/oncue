@@ -1384,7 +1384,16 @@ return () => {
           )
         : [account, ...prev];
     });
-    if (isUserRevokedLocally(account?.id, account?.email, account?.username)) {
+    if (isNewReg) {
+      try {
+        const keysToClean: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && /revok|deleted|banned|removed/i.test(k)) keysToClean.push(k);
+        }
+        keysToClean.forEach((k) => localStorage.removeItem(k));
+      } catch {}
+    } else if (isUserRevokedLocally(account?.id, account?.email, account?.username)) {
       showToast(lang === 'th' ? 'บัญชีนี้ถูกลบออกจากระบบแล้ว' : 'This account has been removed.');
       return;
     }
