@@ -1595,8 +1595,38 @@ return () => {
         return;
       }
 
+      let authUserId = '';
+      if (supabase?.auth) {
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password: cleanPassword,
+          options: {
+            data: {
+              username: cleanUsername,
+              full_name: cleanName,
+            },
+          },
+        });
+        if (signUpErr) {
+          const msg = signUpErr.message || 'Sign up failed';
+          setAuthError(lang === 'th' ? `สมัครสมาชิกไม่สำเร็จ: ${msg}` : msg);
+          showToast(lang === 'th' ? `สมัครสมาชิกไม่สำเร็จ: ${msg}` : msg);
+          return;
+        }
+        authUserId = signUpData.user?.id ?? '';
+        if (!signUpData.session) {
+          const verifyMsg =
+            lang === 'th'
+              ? 'สมัครสำเร็จแล้ว กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ'
+              : 'Registered. Please verify your email before signing in.';
+          setAuthError(verifyMsg);
+          showToast(verifyMsg);
+          return;
+        }
+      }
+
       const newAccount: UserAccount = {
-        id: `user-${cleanUsername.toLowerCase()}-${Date.now()}`,
+        id: authUserId || `user-${cleanUsername.toLowerCase()}-${Date.now()}`,
         name: cleanName,
         username: cleanUsername,
         password: cleanPassword,
