@@ -16,6 +16,11 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as { id?: string; email?: string; username?: string };
     const rawId = String(body.id || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
+    const username = String(body.username || '').trim();
+
+    if (!rawId && !email && !username) {
+      return NextResponse.json({ error: 'Missing id, email, or username.' }, { status: 400 });
+    }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
@@ -36,51 +41,65 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const profileErrors: string[] = [];
     const authResults: Array<{ id: string; ok: boolean; error?: string }> = [];
-    for (const uid of Array.from(authIdsToDelete)) {
-      await admin.from('notifications').delete().eq('user_id', uid);
-      await admin.from('posts').delete().eq('user_id', uid);
-      await admin.from('bookings').delete().eq('user_id', uid);
-      await admin.from('profiles').delete().eq('id', uid);
 
+    for (const uid of Array.from(authIdsToDelete)) {
       const { error: authErr } = await admin.auth.admin.deleteUser(uid);
       if (authErr && !/not found/i.test(authErr.message)) {
         authResults.push({ id: uid, ok: false, error: authErr.message });
-      } else {
-        authResults.push({ id: uid, ok: true });
+        continue;
       }
+      authResults.push({ id: uid, ok: true });
+
+      for (const table of ['notifications', 'posts', 'bookings']) {
+        const { error: depErr } = await admin.from(table).delete().eq('user_id', uid);
+        if (depErr) profileErrors.push(`${table} delete (${uid}): ${depErr.message}`);
+      }
+
+      const { error: idDelErr } = await admin.from('profiles').delete().eq('id', uid);
+      if (idDelErr) profileErrors.push(`profiles id delete (${uid}): ${idDelErr.message}`);
     }
 
     const failedAuth = authResults.filter((r) => !r.ok);
     if (failedAuth.length > 0) {
       return NextResponse.json(
-        { error: `Auth delete failed: ${failedAuth.map((f) => f.error).join('; ')}`, authResults },
+        {
+          error: `Auth delete failed: ${failedAuth.map((f) => f.error).join('; ')}`,
+          authResults,
+          profileErrors,
+        },
         { status: 400 }
       );
     }
 
-    const profileErrors: string[] = [];
     if (email) {
       const { error: emailDelErr } = await admin.from('profiles').delete().ilike('email', email);
       if (emailDelErr) profileErrors.push(`email delete: ${emailDelErr.message}`);
     }
-    if (body.username) {
-      const uname = String(body.username).trim();
-      if (uname) {
-        const { error: unameDelErr } = await admin.from('profiles').delete().ilike('username', uname);
-        if (unameDelErr) profileErrors.push(`username delete: ${unameDelErr.message}`);
-      }
+    if (username) {
+      const { error: unameDelErr } = await admin.from('profiles').delete().ilike('username', username);
+      if (unameDelErr) profileErrors.push(`username delete: ${unameDelErr.message}`);
     }
 
-    const { data: remainingProfiles, error: remErr } = email
-      ? await admin.from('profiles').select('id, email, username').ilike('email', email)
+    const filters: string[] = [];
+    if (rawId) filters.push(`id.eq.${rawId}`);
+    if (email) filters.push(`email.ilike.${email}`);
+    if (username) filters.push(`username.ilike.${username}`);
+
+    const { data: remainingProfiles, error: remErr } = filters.length
+      ? await admin.from('profiles').select('id, email, username').or(filters.join(','))
       : { data: [], error: null };
     if (remErr) profileErrors.push(`verify remaining: ${remErr.message}`);
 
+    const remainingCount = remainingProfiles?.length ?? 0;
+
     return NextResponse.json({
-      ok: true,
+      ok: profileErrors.length === 0 && remainingCount === 0,
       authResults,
-      remainingProfilesCount: remainingProfiles?.length ?? 0,
+      remainingProfilesCount: remainingCount,
+      remainingProfiles: remainingProfiles ?? [],
+      profileErrors,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
