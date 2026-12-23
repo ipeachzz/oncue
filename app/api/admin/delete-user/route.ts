@@ -14,39 +14,64 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json()) as { id?: string; email?: string; username?: string };
-    let userId = String(body.id || '').trim();
+    const rawId = String(body.id || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // เผื่อกรณี id ใน profiles ไม่ตรงกับ auth.users ให้หาจาก email ก่อน
-    if (!userId && email) {
-      const { data: listData, error: listErr } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      if (listErr) {
-        return NextResponse.json({ error: listErr.message }, { status: 500 });
+    const authIdsToDelete = new Set<string>();
+    if (rawId) authIdsToDelete.add(rawId);
+
+    const { data: listData, error: listErr } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listErr) {
+      return NextResponse.json({ error: `listUsers failed: ${listErr.message}` }, { status: 500 });
+    }
+    if (email) {
+      for (const u of listData.users) {
+        if ((u.email || '').toLowerCase() === email) {
+          authIdsToDelete.add(u.id);
+        }
       }
-      const matched = listData.users.find((u) => (u.email || '').toLowerCase() === email);
-      if (matched) userId = matched.id;
     }
 
-    // ลบข้อมูลในตาราง public ที่อ้างอิง (ข้ามถ้าคอลัมน์/ตารางไม่มี)
-    if (userId) {
-      await admin.from('notifications').delete().eq('user_id', userId);
-      await admin.from('profiles').delete().eq('id', userId);
+    const authResults: Array<{ id: string; ok: boolean; error?: string }> = [];
+    for (const uid of Array.from(authIdsToDelete)) {
+      await admin.from('notifications').delete().eq('user_id', uid);
+      await admin.from('posts').delete().eq('user_id', uid);
+      await admin.from('bookings').delete().eq('user_id', uid);
+      await admin.from('profiles').delete().eq('id', uid);
 
-      const { error: authDelErr } = await admin.auth.admin.deleteUser(userId);
-      if (authDelErr && !/not found/i.test(authDelErr.message)) {
-        return NextResponse.json({ error: `Auth delete failed: ${authDelErr.message}` }, { status: 400 });
+      const { error: authErr } = await admin.auth.admin.deleteUser(uid);
+      if (authErr && !/not found/i.test(authErr.message)) {
+        authResults.push({ id: uid, ok: false, error: authErr.message });
+      } else {
+        authResults.push({ id: uid, ok: true });
       }
-    } else if (email) {
+    }
+
+    const failedAuth = authResults.filter((r) => !r.ok);
+    if (failedAuth.length > 0) {
+      return NextResponse.json(
+        { error: `Auth delete failed: ${failedAuth.map((f) => f.error).join('; ')}`, authResults },
+        { status: 400 }
+      );
+    }
+
+    if (email) {
       await admin.from('profiles').delete().eq('email', email);
-    } else {
-      return NextResponse.json({ error: 'Missing user id or email.' }, { status: 400 });
     }
 
-    return NextResponse.json({ ok: true, deletedId: userId || null });
+    const { data: remainingProfiles } = email
+      ? await admin.from('profiles').select('id').eq('email', email)
+      : { data: [] };
+
+    return NextResponse.json({
+      ok: true,
+      authResults,
+      remainingProfilesCount: remainingProfiles?.length ?? 0,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json({ error: message }, { status: 500 });
