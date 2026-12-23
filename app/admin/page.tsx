@@ -258,35 +258,25 @@ export default function AdminPage() {
     const label = u.username || u.email || u.id;
     if (!window.confirm(`ยืนยันลบบัญชี "${label}" ? ข้อมูลโปรไฟล์นี้จะถูกลบออกจากระบบ`)) return;
 
-    const cleanupSteps = [
-      () => supabase.from('bookings').delete().eq('applicant_id', u.id),
-      () => supabase.from('bookings').delete().eq('owner_id', u.id),
-      () => supabase.from('notifications').delete().eq('user_id', u.id),
-      () => supabase.from('posts').delete().eq('owner_id', u.id),
-    ];
+    const { data: deletedRows, error } = await supabase
+      .from('profiles')
+      .delete()
+      .eq('id', u.id)
+      .select('id');
 
-    for (const runStep of cleanupSteps) {
-      const { error: cleanupErr } = await runStep();
-      if (cleanupErr && cleanupErr.code !== '42703' && cleanupErr.code !== 'PGRST204') {
-        console.warn('Cleanup warning:', cleanupErr.message, cleanupErr.code);
-      }
-    }
-
-    const { error } = await supabase.from('profiles').delete().eq('id', u.id);
     if (error) {
       setMessage(`ลบบัญชีไม่สำเร็จ: ${error.message}`);
       return;
     }
 
+    if (!deletedRows || deletedRows.length === 0) {
+      setMessage(`ลบ "${label}" ไม่ได้จากฐานข้อมูล (0 แถว — ตรวจ RLS DELETE policy ของตาราง profiles)`);
+      return;
+    }
+
     broadcastUserRevoked(u.id, u.email ?? undefined, u.username ?? undefined);
     setUsers((prev) => prev.filter((row) => row.id !== u.id));
-    setPosts((prev) =>
-      prev.filter((p) => {
-        const row = p as unknown as Record<string, unknown>;
-        return row.owner_id !== u.id && row.user_id !== u.id && row.author_id !== u.id;
-      })
-    );
-    setMessage(`ลบบัญชี "${label}" และข้อมูลที่เกี่ยวข้องเรียบร้อย`);
+    setMessage(`ลบบัญชี "${label}" ออกจาก profiles เรียบร้อย`);
   };
 
   const deletePost = async (id: string) => {
