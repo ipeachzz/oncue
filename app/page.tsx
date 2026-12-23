@@ -1675,12 +1675,78 @@ return () => {
       return;
     }
 
-    const matched = usersList.find(
+    let loginEmail = cleanUsername.includes('@') ? cleanUsername.toLowerCase() : '';
+    const matchedLocal = usersList.find(
       (u) =>
         u.username.toLowerCase() === cleanUsername.toLowerCase() ||
         u.email.toLowerCase() === cleanUsername.toLowerCase()
     );
+    if (!loginEmail && matchedLocal?.email) {
+      loginEmail = matchedLocal.email.toLowerCase();
+    }
+    if (!loginEmail && supabase) {
+      const { data: profByUser } = await supabase
+        .from('profiles')
+        .select('email')
+        .ilike('username', cleanUsername)
+        .limit(1)
+        .maybeSingle();
+      if (profByUser?.email) loginEmail = String(profByUser.email).toLowerCase();
+    }
 
+    if (supabase?.auth && loginEmail) {
+      const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+        email: loginEmail,
+        password: cleanPassword,
+      });
+      if (signInErr || !signInData.user) {
+        setAuthError(
+          lang === 'th'
+            ? `เข้าสู่ระบบไม่สำเร็จ: ${signInErr?.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'}`
+            : signInErr?.message || 'Invalid credentials.'
+        );
+        return;
+      }
+
+      const authId = signInData.user.id;
+      const { data: profileRow } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', authId)
+        .maybeSingle();
+
+      const resolvedAccount: UserAccount = {
+        id: authId,
+        name: String(profileRow?.full_name || matchedLocal?.name || signInData.user.user_metadata?.full_name || cleanUsername),
+        username: String(profileRow?.username || matchedLocal?.username || signInData.user.user_metadata?.username || cleanUsername),
+        password: '',
+        email: String(profileRow?.email || loginEmail),
+        category: (profileRow?.category as UserAccount['category']) || matchedLocal?.category || 'sound_en',
+        rateInfo: String(profileRow?.rate_info || matchedLocal?.rateInfo || 'ตกลงหน้างาน'),
+        bio: String(profileRow?.bio || matchedLocal?.bio || 'ฟิวแทน Member'),
+        isBanned: Boolean(profileRow?.is_banned ?? matchedLocal?.isBanned ?? false),
+        isVerified: Boolean(profileRow?.is_verified ?? matchedLocal?.isVerified ?? false),
+        completedJobs: Number(profileRow?.completed_jobs ?? matchedLocal?.completedJobs ?? 0),
+        ratingSum: Number(profileRow?.rating_sum ?? matchedLocal?.ratingSum ?? 0),
+        ratingAvg: Number(profileRow?.rating_avg ?? matchedLocal?.ratingAvg ?? 0),
+      };
+
+      const matchedBan = getBanInfo(resolvedAccount);
+      if (matchedBan.active) {
+        await supabase.auth.signOut();
+        setAuthError(
+          matchedBan.untilText
+            ? `บัญชีนี้ถูกระงับชั่วคราว จะปลดล็อคอัตโนมัติวันที่ ${matchedBan.untilText}`
+            : 'บัญชีนี้ถูกแบนถาวรโดยแอดมิน'
+        );
+        return;
+      }
+
+      finalizeUserSession(resolvedAccount, false);
+      return;
+    }
+
+    const matched = matchedLocal;
     if (!matched) {
       setAuthError(
         lang === 'th'
@@ -1689,14 +1755,10 @@ return () => {
       );
       return;
     }
-
     if (matched.password && matched.password !== cleanPassword) {
-      setAuthError(
-        lang === 'th' ? 'รหัสผ่านไม่ถูกต้อง' : 'Incorrect password.'
-      );
+      setAuthError(lang === 'th' ? 'รหัสผ่านไม่ถูกต้อง' : 'Incorrect password.');
       return;
     }
-
     const matchedBan = getBanInfo(matched);
     if (matchedBan.active) {
       setAuthError(
@@ -1706,7 +1768,6 @@ return () => {
       );
       return;
     }
-
     finalizeUserSession(matched, false);
   };
 
