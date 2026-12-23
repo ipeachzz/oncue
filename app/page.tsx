@@ -3,6 +3,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { upsertProfileDetails } from '@/lib/profileSync';
 import React, { useCallback, useEffect, useMemo, useState} from 'react';
 import { CategoryFilter, CATEGORIES, type CategoryKey, type CrewCategoryKey } from '@/components/CategoryFilter';
 import { CompleteJobModal } from '@/components/CompleteJobModal';
@@ -552,6 +553,10 @@ export default function FiewTanHomePage() {
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
+  const [authFirstName, setAuthFirstName] = useState('');
+  const [authLastName, setAuthLastName] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authLineId, setAuthLineId] = useState('');
   const [authError, setAuthError] = useState('');
   const [pendingActionMessage, setPendingActionMessage] = useState('');
 
@@ -1373,6 +1378,20 @@ return () => {
         ratingSum: 0,
         ratingAvg: 0.0,
       };
+      if (supabase) {
+        const profileUid = sanitizeUuid(newAccount.id) || newAccount.id;
+        void upsertProfileDetails(supabase, {
+          userId: profileUid,
+          username: cleanUsername,
+          firstName: authFirstName || cleanName,
+          lastName: authLastName,
+          phone: authPhone,
+          email: cleanEmail,
+          lineId: authLineId,
+        }).then(({ error }) => {
+          if (error) console.warn('Profile details upsert warning:', error.message);
+        });
+      }
 
       finalizeUserSession(newAccount, true);
       return;
@@ -3848,6 +3867,66 @@ useEffect(() => {
                     }}
                     className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
                   />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-rose-100">
+                      {lang === 'th' ? 'ชื่อจริง *' : 'First Name *'}
+                    </label>
+                    <input
+                      type="text"
+                      value={authFirstName}
+                      onChange={(e) => {
+                        setAuthFirstName(e.target.value);
+                        setAuthError('');
+                      }}
+                      className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-rose-100">
+                      {lang === 'th' ? 'นามสกุล *' : 'Last Name *'}
+                    </label>
+                    <input
+                      type="text"
+                      value={authLastName}
+                      onChange={(e) => {
+                        setAuthLastName(e.target.value);
+                        setAuthError('');
+                      }}
+                      className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-rose-100">
+                      {lang === 'th' ? 'เบอร์โทรศัพท์ *' : 'Phone *'}
+                    </label>
+                    <input
+                      type="tel"
+                      value={authPhone}
+                      onChange={(e) => {
+                        setAuthPhone(e.target.value);
+                        setAuthError('');
+                      }}
+                      className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-rose-100">
+                      LINE ID
+                    </label>
+                    <input
+                      type="text"
+                      value={authLineId}
+                      onChange={(e) => {
+                        setAuthLineId(e.target.value);
+                        setAuthError('');
+                      }}
+                      className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
