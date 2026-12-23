@@ -1089,29 +1089,58 @@ export default function FiewTanHomePage() {
     if (!supabase || !currentUser) return;
     let cancelled = false;
     const mountedAt = Date.now();
+    let consecutiveMisses = 0;
+
+    const queryExists = async (
+      curId: string,
+      curEmail: string,
+      curUsername: string
+    ): Promise<{ exists: boolean; hadError: boolean }> => {
+      let hadError = false;
+      if (curId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(curId)) {
+        const { data, error } = await supabase.from('profiles').select('id').eq('id', curId).maybeSingle();
+        if (error) hadError = true;
+        if (data) return { exists: true, hadError: false };
+      }
+      if (curEmail) {
+        const { data, error } = await supabase.from('profiles').select('id').ilike('email', curEmail).limit(1).maybeSingle();
+        if (error) hadError = true;
+        if (data) return { exists: true, hadError: false };
+      }
+      if (curUsername) {
+        const { data, error } = await supabase.from('profiles').select('id').ilike('username', curUsername).limit(1).maybeSingle();
+        if (error) hadError = true;
+        if (data) return { exists: true, hadError: false };
+      }
+      return { exists: false, hadError };
+    };
+
     const verifyProfileExists = async () => {
-      // Give newly signed-up/logged-in accounts a short grace window so profile sync finishes
-      if (Date.now() - mountedAt < 4000) return;
+      if (Date.now() - mountedAt < 8000) return;
       try {
         const curId = String((currentUser as { id?: string }).id || '').trim();
         const curEmail = String((currentUser as { email?: string }).email || '').trim().toLowerCase();
         const curUsername = String((currentUser as { username?: string }).username || '').trim().toLowerCase();
 
-        let exists = false;
-        if (curId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(curId)) {
-          const { data } = await supabase.from('profiles').select('id').eq('id', curId).maybeSingle();
-          exists = Boolean(data);
+        const first = await queryExists(curId, curEmail, curUsername);
+        if (first.exists) {
+          consecutiveMisses = 0;
+          return;
         }
-        if (!exists && curEmail) {
-          const { data } = await supabase.from('profiles').select('id').ilike('email', curEmail).limit(1).maybeSingle();
-          exists = Boolean(data);
-        }
-        if (!exists && curUsername) {
-          const { data } = await supabase.from('profiles').select('id').ilike('username', curUsername).limit(1).maybeSingle();
-          exists = Boolean(data);
-        }
+        if (first.hadError) return;
 
-        if (!cancelled && !exists) {
+        // Retry once after a short delay to avoid false sign-outs during sync/replication lag
+        await new Promise((r) => window.setTimeout(r, 1500));
+        if (cancelled) return;
+        const second = await queryExists(curId, curEmail, curUsername);
+        if (second.exists) {
+          consecutiveMisses = 0;
+          return;
+        }
+        if (second.hadError) return;
+
+        consecutiveMisses += 1;
+        if (!cancelled && consecutiveMisses >= 2) {
           setCurrentUser(null);
           try {
             window.localStorage.removeItem('feeltan_current_user');
@@ -1127,15 +1156,18 @@ export default function FiewTanHomePage() {
       } catch {}
     };
 
-    const timer = window.setTimeout(() => { void verifyProfileExists(); }, 4200);
+    const timer = window.setTimeout(() => { void verifyProfileExists(); }, 8500);
     const onFocus = () => { void verifyProfileExists(); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void verifyProfileExists();
+    };
     window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [currentUser, lang, showToast]);
   useEffect(() => {
