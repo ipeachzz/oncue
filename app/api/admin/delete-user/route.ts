@@ -52,9 +52,9 @@ export async function POST(req: NextRequest) {
       }
       authResults.push({ id: uid, ok: true });
 
-      for (const table of ['notifications', 'posts', 'bookings']) {
-        const { error: depErr } = await admin.from(table).delete().eq('user_id', uid);
-        if (depErr) profileErrors.push(`${table} delete (${uid}): ${depErr.message}`);
+      const { error: notifErr } = await admin.from('notifications').delete().eq('user_id', uid);
+      if (notifErr && !/does not exist/i.test(notifErr.message)) {
+        profileErrors.push(`notifications delete (${uid}): ${notifErr.message}`);
       }
 
       const { error: idDelErr } = await admin.from('profiles').delete().eq('id', uid);
@@ -93,9 +93,11 @@ export async function POST(req: NextRequest) {
     if (remErr) profileErrors.push(`verify remaining: ${remErr.message}`);
 
     const remainingCount = remainingProfiles?.length ?? 0;
+    const ok = profileErrors.length === 0 && remainingCount === 0;
 
     return NextResponse.json({
-      ok: profileErrors.length === 0 && remainingCount === 0,
+      ok,
+      error: ok ? undefined : profileErrors[0] || `Remaining profiles: ${remainingCount}`,
       authResults,
       remainingProfilesCount: remainingCount,
       remainingProfiles: remainingProfiles ?? [],
