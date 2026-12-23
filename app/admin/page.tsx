@@ -256,27 +256,23 @@ export default function AdminPage() {
   const deleteUser = async (u: ProfileRow) => {
     if (!supabase) return;
     const label = u.username || u.email || u.id;
-    if (!window.confirm(`ยืนยันลบบัญชี "${label}" ? ข้อมูลโปรไฟล์นี้จะถูกลบออกจากระบบ`)) return;
+    if (!window.confirm(`ยืนยันลบบัญชี "${label}" ถาวร? ระบบจะลบทั้ง Auth และโปรไฟล์`)) return;
 
-    const { data: deletedRows, error } = await supabase
-      .from('profiles')
-      .delete()
-      .eq('id', u.id)
-      .select('id');
+    const res = await fetch('/api/admin/delete-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: u.id, email: u.email, username: u.username }),
+    });
+    const payload = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
 
-    if (error) {
-      setMessage(`ลบบัญชีไม่สำเร็จ: ${error.message}`);
-      return;
-    }
-
-    if (!deletedRows || deletedRows.length === 0) {
-      setMessage(`ลบ "${label}" ไม่ได้จากฐานข้อมูล (0 แถว — ตรวจ RLS DELETE policy ของตาราง profiles)`);
+    if (!res.ok || !payload.ok) {
+      setMessage(`ลบบัญชีไม่สำเร็จ: ${payload.error || `HTTP ${res.status}`}`);
       return;
     }
 
     broadcastUserRevoked(u.id, u.email ?? undefined, u.username ?? undefined);
     setUsers((prev) => prev.filter((row) => row.id !== u.id));
-    setMessage(`ลบบัญชี "${label}" ออกจาก profiles เรียบร้อย`);
+    setMessage(`ลบบัญชี "${label}" ทั้ง Auth และ profiles เรียบร้อย`);
   };
 
   const deletePost = async (id: string) => {
