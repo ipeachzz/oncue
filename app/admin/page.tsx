@@ -263,7 +263,7 @@ export default function AdminPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: u.id, email: u.email, username: u.username }),
     });
-    const payload = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    const payload = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; remainingProfilesCount?: number };
 
     if (!res.ok || !payload.ok) {
       setMessage(`ลบบัญชีไม่สำเร็จ: ${payload.error || `HTTP ${res.status}`}`);
@@ -272,7 +272,12 @@ export default function AdminPage() {
 
     broadcastUserRevoked(u.id, u.email ?? undefined, u.username ?? undefined);
     setUsers((prev) => prev.filter((row) => row.id !== u.id));
-    setMessage(`ลบบัญชี "${label}" ทั้ง Auth และ profiles เรียบร้อย`);
+    const rem = payload.remainingProfilesCount ?? 0;
+    setMessage(
+      rem > 0
+        ? `ลบ Auth แล้ว แต่ยังเหลือใน profiles ${rem} แถว (ตรวจ RLS/Trigger)`
+        : `ลบบัญชี "${label}" ทั้ง Auth และ profiles เรียบร้อย`
+    );
   };
 
   const deletePost = async (id: string) => {

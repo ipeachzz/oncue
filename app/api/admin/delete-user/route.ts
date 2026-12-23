@@ -59,13 +59,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const profileErrors: string[] = [];
     if (email) {
-      await admin.from('profiles').delete().eq('email', email);
+      const { error: emailDelErr } = await admin.from('profiles').delete().ilike('email', email);
+      if (emailDelErr) profileErrors.push(`email delete: ${emailDelErr.message}`);
+    }
+    if (body.username) {
+      const uname = String(body.username).trim();
+      if (uname) {
+        const { error: unameDelErr } = await admin.from('profiles').delete().ilike('username', uname);
+        if (unameDelErr) profileErrors.push(`username delete: ${unameDelErr.message}`);
+      }
     }
 
-    const { data: remainingProfiles } = email
-      ? await admin.from('profiles').select('id').eq('email', email)
-      : { data: [] };
+    const { data: remainingProfiles, error: remErr } = email
+      ? await admin.from('profiles').select('id, email, username').ilike('email', email)
+      : { data: [], error: null };
+    if (remErr) profileErrors.push(`verify remaining: ${remErr.message}`);
 
     return NextResponse.json({
       ok: true,
