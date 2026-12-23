@@ -530,6 +530,9 @@ export default function FiewTanHomePage() {
     } catch {}
   }, [currentUser]);
 
+
+
+
   useEffect(() => {
     safeSetStorage("feeltan_users_list", JSON.stringify(usersList));
   }, [usersList]);
@@ -1080,6 +1083,54 @@ export default function FiewTanHomePage() {
     [lang]
   );
 
+
+  useEffect(() => {
+    if (!supabase || !currentUser) return;
+    let cancelled = false;
+    const verifyProfileExists = async () => {
+      try {
+        const curId = String((currentUser as { id?: string }).id || '').trim();
+        const curEmail = String((currentUser as { email?: string }).email || '').trim();
+        const curUsername = String((currentUser as { username?: string }).username || '').trim();
+
+        let exists = false;
+        if (curId && /^[0-9a-f-]{36}$/i.test(curId)) {
+          const { data } = await supabase.from('profiles').select('id').eq('id', curId).maybeSingle();
+          exists = Boolean(data);
+        } else if (curEmail) {
+          const { data } = await supabase.from('profiles').select('id').eq('email', curEmail).maybeSingle();
+          exists = Boolean(data);
+        } else if (curUsername) {
+          const { data } = await supabase.from('profiles').select('id').eq('username', curUsername).maybeSingle();
+          exists = Boolean(data);
+        }
+
+        if (!cancelled && !exists) {
+          setCurrentUser(null);
+          try {
+            window.localStorage.removeItem('feeltan_current_user');
+            window.localStorage.removeItem('oncue_current_user');
+            window.localStorage.removeItem('currentUser');
+            window.sessionStorage.clear();
+          } catch {}
+          if (supabase.auth) {
+            void supabase.auth.signOut();
+          }
+          showToast(lang === 'th' ? 'บัญชีนี้ถูกลบออกจากระบบแล้ว' : 'This account has been removed.');
+        }
+      } catch {}
+    };
+
+    void verifyProfileExists();
+    const onFocus = () => { void verifyProfileExists(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [currentUser, lang, showToast]);
   useEffect(() => {
     let mounted = true;
     async function loadInitialData() {
