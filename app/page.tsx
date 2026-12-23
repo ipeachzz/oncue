@@ -1088,21 +1088,26 @@ export default function FiewTanHomePage() {
   useEffect(() => {
     if (!supabase || !currentUser) return;
     let cancelled = false;
+    const mountedAt = Date.now();
     const verifyProfileExists = async () => {
+      // Give newly signed-up/logged-in accounts a short grace window so profile sync finishes
+      if (Date.now() - mountedAt < 4000) return;
       try {
         const curId = String((currentUser as { id?: string }).id || '').trim();
-        const curEmail = String((currentUser as { email?: string }).email || '').trim();
-        const curUsername = String((currentUser as { username?: string }).username || '').trim();
+        const curEmail = String((currentUser as { email?: string }).email || '').trim().toLowerCase();
+        const curUsername = String((currentUser as { username?: string }).username || '').trim().toLowerCase();
 
         let exists = false;
-        if (curId && /^[0-9a-f-]{36}$/i.test(curId)) {
+        if (curId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(curId)) {
           const { data } = await supabase.from('profiles').select('id').eq('id', curId).maybeSingle();
           exists = Boolean(data);
-        } else if (curEmail) {
-          const { data } = await supabase.from('profiles').select('id').eq('email', curEmail).maybeSingle();
+        }
+        if (!exists && curEmail) {
+          const { data } = await supabase.from('profiles').select('id').ilike('email', curEmail).limit(1).maybeSingle();
           exists = Boolean(data);
-        } else if (curUsername) {
-          const { data } = await supabase.from('profiles').select('id').eq('username', curUsername).maybeSingle();
+        }
+        if (!exists && curUsername) {
+          const { data } = await supabase.from('profiles').select('id').ilike('username', curUsername).limit(1).maybeSingle();
           exists = Boolean(data);
         }
 
@@ -1122,12 +1127,13 @@ export default function FiewTanHomePage() {
       } catch {}
     };
 
-    void verifyProfileExists();
+    const timer = window.setTimeout(() => { void verifyProfileExists(); }, 4200);
     const onFocus = () => { void verifyProfileExists(); };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
