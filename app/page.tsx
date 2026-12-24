@@ -104,7 +104,7 @@ const UI_COPY = {
     closedTag: 'ยืนยันผู้สมัครแล้ว',
     acceptJob: 'สมัครงาน',
     applySeekJob: 'จ้างงาน',
-    acceptedBadge: 'ยกเลิกสมัครงาน',
+    acceptedBadge: 'สมัครงานแล้ว รอการยืนยัน',
     cancelApplyJob: 'ยกเลิกสมัครงาน',
     applyCancelled: 'ยกเลิกการสมัครงานแล้ว',
     appliedBadge: 'กดจ้างแล้ว',
@@ -2276,7 +2276,22 @@ return null;
       broadcastLiveSync('bookings_changed');
 
       if (supabase) {
-        void supabase.from('bookings').delete().in('id', idsToRemove);
+        void (async () => {
+          const { error: delByIdErr } = await supabase
+            .from('bookings')
+            .delete()
+            .in('id', idsToRemove);
+          if (delByIdErr) {
+            console.error('Booking delete by id error:', delByIdErr.message);
+          }
+          if (currentUser?.id && post?.id) {
+            await supabase
+              .from('bookings')
+              .delete()
+              .eq('post_id', post.id)
+              .eq('crew_id', currentUser.id);
+          }
+        })();
       }
 
       showToast(lang === 'th' ? 'ยกเลิกการสมัครแล้ว' : 'Application cancelled.');
