@@ -365,6 +365,14 @@ export default function AdminPage() {
             >
               {loading ? 'กำลังโหลด...' : 'รีเฟรชข้อมูล'}
             </button>
+        <div className="mt-2 text-center">
+          <a
+            href="mailto:FeelTan@gmail.com?subject=FeelTan%20Support"
+            className="text-[11px] text-neutral-400 underline underline-offset-2 hover:text-rose-300 transition"
+          >
+            ติดต่อแอดมิน (FeelTan@gmail.com)
+          </a>
+        </div>
             <Link
               href="/"
               className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs hover:bg-zinc-800"
