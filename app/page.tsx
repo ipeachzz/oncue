@@ -215,7 +215,7 @@ const UI_COPY = {
     closedTag: 'Applicant Confirmed',
     acceptJob: 'Accept Job',
     applySeekJob: 'Apply Now',
-    acceptedBadge: 'Cancel Application',
+    acceptedBadge: 'Applied - Awaiting Confirmation',
     cancelApplyJob: 'Cancel Application',
     applyCancelled: 'Application cancelled',
     appliedBadge: 'Applied',
@@ -2243,8 +2243,24 @@ return null;
     action: 'bookings_changed' | 'posts_changed' | 'full_sync',
     payload?: Record<string, unknown>
   ) => {
-    void action;
-    void payload;
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('feeltan:live-sync', { detail: { action, payload } }));
+        if ('BroadcastChannel' in window) {
+          const ch = new BroadcastChannel('feeltan_sync');
+          ch.postMessage({ action, payload, ts: Date.now() });
+          ch.close();
+        }
+      } catch {
+        // ignore channel errors
+      }
+    }
+    if (action === 'bookings_changed' || action === 'full_sync') {
+      const uid = String(currentUser?.id ?? '').trim();
+      if (uid) {
+        void (loadBookingsFromSupabase as (userId: string) => Promise<void>)(uid);
+      }
+    }
   };
 
   const handleAcceptOrApplyJob = (post: JobPost) => {
