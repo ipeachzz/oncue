@@ -2261,7 +2261,40 @@ return null;
         void (loadBookingsFromSupabase as (userId: string) => Promise<void>)(uid);
       }
     }
-  };
+  }
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const triggerReload = () => {
+      const uid = String(currentUser?.id ?? '').trim();
+      if (uid) {
+        void (loadBookingsFromSupabase as (userId: string) => Promise<void>)(uid);
+      }
+    };
+    const onCustomSync = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ action?: string }>).detail;
+      if (!detail?.action || detail.action === 'bookings_changed' || detail.action === 'full_sync') {
+        triggerReload();
+      }
+    };
+    window.addEventListener('feeltan:live-sync', onCustomSync);
+
+    let ch: BroadcastChannel | null = null;
+    if ('BroadcastChannel' in window) {
+      ch = new BroadcastChannel('feeltan_sync');
+      ch.onmessage = (ev: MessageEvent<{ action?: string }>) => {
+        const action = ev.data?.action;
+        if (!action || action === 'bookings_changed' || action === 'full_sync') {
+          triggerReload();
+        }
+      };
+    }
+
+    return () => {
+      window.removeEventListener('feeltan:live-sync', onCustomSync);
+      ch?.close();
+    };
+  }, [currentUser?.id]);
 
   const handleAcceptOrApplyJob = (post: JobPost) => {
     if (!requireAuth(post.postType === 'seek' ? t.applySeekJob : t.acceptJob)) return;
