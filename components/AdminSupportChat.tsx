@@ -25,6 +25,9 @@ type UserWidgetProps = {
   currentUsername?: string | null;
   currentEmail?: string | null;
   lang?: 'th' | 'en';
+  externalOpen?: boolean;
+  onExternalClose?: () => void;
+  hideFloatingButton?: boolean;
 };
 
 type AdminConsoleProps = {
@@ -62,7 +65,19 @@ export default function AdminSupportChat(props: Props) {
   const [errorMsg, setErrorMsg] = useState('');
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  // โหลดข้อความเริ่มต้น + สมัคร Realtime
+  const isOpen = isAdmin
+    ? true
+    : props.hideFloatingButton
+      ? Boolean(props.externalOpen)
+      : open || Boolean(props.externalOpen);
+
+  const handleClose = () => {
+    setOpen(false);
+    if (!isAdmin && props.onExternalClose) {
+      props.onExternalClose();
+    }
+  };
+
   useEffect(() => {
     if (!supabase) return;
     if (!isAdmin) {
@@ -122,7 +137,6 @@ export default function AdminSupportChat(props: Props) {
     };
   }, [isAdmin, userThreadId]);
 
-  // จัดกลุ่มห้องแชทสำหรับหน้าแอดมิน
   const threads = useMemo(() => {
     const map = new Map<
       string,
@@ -174,7 +188,6 @@ export default function AdminSupportChat(props: Props) {
     [messages, activeThreadId]
   );
 
-  // มาร์กอ่านเมื่อแอดมินเปิดห้องนั้น
   useEffect(() => {
     if (!supabase || !isAdmin || !activeThreadId) return;
     supabase
@@ -196,7 +209,7 @@ export default function AdminSupportChat(props: Props) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [visibleMessages.length, open, activeThreadId]);
+  }, [visibleMessages.length, isOpen, activeThreadId]);
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -216,7 +229,11 @@ export default function AdminSupportChat(props: Props) {
         : props.mode === 'user'
           ? props.currentUsername || 'Guest'
           : 'User',
-      sender_email: isAdmin ? 'FeelTan@gmail.com' : props.mode === 'user' ? props.currentEmail || null : null,
+      sender_email: isAdmin
+        ? 'FeelTan@gmail.com'
+        : props.mode === 'user'
+          ? props.currentEmail || null
+          : null,
       message: text,
       is_read_by_admin: isAdmin,
     };
@@ -247,7 +264,6 @@ export default function AdminSupportChat(props: Props) {
   if (isAdmin) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl border border-rose-500/25 bg-[#140a10] p-4 min-h-[520px]">
-        {/* รายชื่อห้องแชท */}
         <div className="border-b md:border-b-0 md:border-r border-white/10 pb-3 md:pb-0 md:pr-3 space-y-2 overflow-y-auto max-h-[500px]">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-bold text-rose-100">
@@ -295,7 +311,6 @@ export default function AdminSupportChat(props: Props) {
           )}
         </div>
 
-        {/* หน้าต่างสนทนา */}
         <div className="md:col-span-2 flex flex-col h-[480px]">
           <div className="border-b border-white/10 pb-2 mb-3 flex items-center justify-between">
             <div>
@@ -351,82 +366,86 @@ export default function AdminSupportChat(props: Props) {
     );
   }
 
-  // โหมดผู้ใช้ (ปุ่มแชทเรียลไทม์มุมขวาล่าง)
-  return (
-    <div className="fixed bottom-5 right-4 z-50">
-      {!open ? (
+  if (!isOpen) {
+    if (props.hideFloatingButton) return null;
+    return (
+      <div className="fixed bottom-5 right-4 z-50">
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="flex items-center gap-2 rounded-full border border-emerald-400/50 bg-[#0b1f17]/95 px-4 py-2.5 text-xs font-semibold text-emerald-100 shadow-xl backdrop-blur hover:bg-emerald-900/80 transition"
         >
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>{lang === 'th' ? 'แชทแอดมินด่วน' : 'Live Support'}</span>
+          <span>{lang === 'th' ? 'ติดต่อแอดมิน' : 'Contact Admin'}</span>
         </button>
-      ) : (
-        <div className="w-80 sm:w-96 rounded-2xl border border-rose-500/35 bg-[#140a10]/95 shadow-2xl backdrop-blur overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 bg-rose-950/60 border-b border-white/10">
-            <div>
-              <p className="text-xs font-bold text-white">
-                {lang === 'th' ? 'แชทหาแอดมิน (เรียลไทม์)' : 'Live Admin Chat'}
-              </p>
-              <p className="text-[10px] text-rose-200/75">FeelTan@gmail.com</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-xs text-neutral-300 hover:text-white px-2 py-1"
-            >
-              {lang === 'th' ? 'ปิด' : 'Close'}
-            </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed bottom-5 right-4 z-50">
+      <div className="w-80 sm:w-96 rounded-2xl border border-rose-500/35 bg-[#140a10]/95 shadow-2xl backdrop-blur overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 bg-rose-950/60 border-b border-white/10">
+          <div>
+            <p className="text-xs font-bold text-white">
+              {lang === 'th' ? 'แชทแอดมินด่วน (เรียลไทม์)' : 'Live Admin Chat'}
+            </p>
+            <p className="text-[10px] text-rose-200/75">FeelTan@gmail.com</p>
           </div>
-
-          <div className="h-72 overflow-y-auto p-3 space-y-2">
-            {visibleMessages.length === 0 ? (
-              <p className="text-[11px] text-neutral-400 text-center mt-10">
-                {lang === 'th'
-                  ? 'พิมพ์แจ้งปัญหาด่วนได้เลย แอดมินจะเห็นแบบเรียลไทม์'
-                  : 'Send an urgent message to reach admin in real time.'}
-              </p>
-            ) : (
-              visibleMessages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs ${
-                    m.sender_role === 'user'
-                      ? 'ml-auto bg-rose-600 text-white'
-                      : 'bg-white/10 text-emerald-100'
-                  }`}
-                >
-                  <div className="text-[10px] opacity-75 mb-0.5">
-                    {m.sender_role === 'admin' ? 'Admin' : m.sender_name}
-                  </div>
-                  <div className="whitespace-pre-wrap break-words">{m.message}</div>
-                </div>
-              ))
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          {errorMsg && <p className="px-3 text-[11px] text-red-300">{errorMsg}</p>}
-
-          <form onSubmit={handleSend} className="p-2.5 border-t border-white/10 flex gap-2">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={lang === 'th' ? 'พิมพ์ปัญหาที่พบ...' : 'Describe your issue...'}
-              className="flex-1 rounded-xl border border-rose-500/30 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-rose-400"
-            />
-            <button
-              type="submit"
-              disabled={sending}
-              className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-            >
-              {sending ? '...' : lang === 'th' ? 'ส่ง' : 'Send'}
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="text-xs text-neutral-300 hover:text-white px-2 py-1"
+          >
+            {lang === 'th' ? 'ปิด' : 'Close'}
+          </button>
         </div>
-      )}
+
+        <div className="h-72 overflow-y-auto p-3 space-y-2">
+          {visibleMessages.length === 0 ? (
+            <p className="text-[11px] text-neutral-400 text-center mt-10">
+              {lang === 'th'
+                ? 'พิมพ์แจ้งปัญหาด่วนได้เลย แอดมินจะเห็นแบบเรียลไทม์'
+                : 'Send an urgent message to reach admin in real time.'}
+            </p>
+          ) : (
+            visibleMessages.map((m) => (
+              <div
+                key={m.id}
+                className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs ${
+                  m.sender_role === 'user'
+                    ? 'ml-auto bg-rose-600 text-white'
+                    : 'bg-white/10 text-emerald-100'
+                }`}
+              >
+                <div className="text-[10px] opacity-75 mb-0.5">
+                  {m.sender_role === 'admin' ? 'Admin' : m.sender_name}
+                </div>
+                <div className="whitespace-pre-wrap break-words">{m.message}</div>
+              </div>
+            ))
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {errorMsg && <p className="px-3 text-[11px] text-red-300">{errorMsg}</p>}
+
+        <form onSubmit={handleSend} className="p-2.5 border-t border-white/10 flex gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={lang === 'th' ? 'พิมพ์ปัญหาที่พบ...' : 'Describe your issue...'}
+            className="flex-1 rounded-xl border border-rose-500/30 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-rose-400"
+          />
+          <button
+            type="submit"
+            disabled={sending}
+            className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+          >
+            {sending ? '...' : lang === 'th' ? 'ส่ง' : 'Send'}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
