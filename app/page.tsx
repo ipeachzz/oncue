@@ -4020,42 +4020,6 @@ useEffect(() => {
               admin
             </button>
           </div>
-      {/* ปุ่มลอยติดต่อแอดมิน (รวมแชทเรียลไทม์ + อีเมล) */}
-      <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
-        {supportMenuOpen && (
-          <div className="w-52 rounded-2xl border border-rose-500/35 bg-[#140a10]/95 p-1.5 shadow-2xl backdrop-blur">
-            <button
-              type="button"
-              onClick={() => {
-                setSupportMenuOpen(false);
-                setSupportChatOpen(true);
-              }}
-              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-emerald-200 hover:bg-white/10 transition"
-            >
-              <span>{lang === 'th' ? 'แชทแอดมินด่วน' : 'Live Admin Chat'}</span>
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            </button>
-            <a
-              href={`mailto:${ADMIN_CONTACT_EMAIL}?subject=FeelTan%20Support`}
-              onClick={() => setSupportMenuOpen(false)}
-              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-rose-200 hover:bg-white/10 transition"
-            >
-              <span>{lang === 'th' ? 'ส่งอีเมลแจ้งปัญหา' : 'Email Support'}</span>
-              <span className="text-[10px] text-neutral-400">Mail</span>
-            </a>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setSupportMenuOpen((prev) => !prev)}
-          title="ติดต่อแอดมิน"
-          className="flex items-center gap-2 rounded-full border border-rose-400/40 bg-[#1a0b12]/95 px-4 py-2.5 text-xs font-semibold text-rose-100 shadow-lg backdrop-blur hover:bg-rose-900/70 transition"
-        >
-          <span className="h-2 w-2 rounded-full bg-rose-400 animate-pulse" />
-          <span>{lang === 'th' ? 'ติดต่อแอดมิน' : 'Contact Admin'}</span>
-        </button>
-      </div>
-
           <AdminSupportChat
         mode="user"
         currentUserId={currentUser?.id || null}
@@ -4137,6 +4101,38 @@ useEffect(() => {
                 </button>
               )}
             </div>
+      <div className="relative z-30 mt-1 mb-2 flex flex-col items-center">
+        <button
+          type="button"
+          onClick={() => setSupportMenuOpen((prev) => !prev)}
+          className="text-[11px] text-neutral-400 underline underline-offset-2 hover:text-rose-300 transition"
+        >
+          {lang === 'th' ? 'ติดต่อแอดมิน' : 'Contact Admin'}
+        </button>
+        {supportMenuOpen && (
+          <div className="mt-1.5 flex items-center gap-3 rounded-xl border border-rose-500/30 bg-[#140a10]/95 px-3 py-1.5 text-[11px] shadow-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setSupportMenuOpen(false);
+                setSupportChatOpen(true);
+              }}
+              className="text-emerald-300 hover:text-emerald-200 font-medium"
+            >
+              {lang === 'th' ? 'แชทแอดมินด่วน' : 'Live Chat'}
+            </button>
+            <span className="text-white/20">|</span>
+            <a
+              href={`mailto:${ADMIN_CONTACT_EMAIL}?subject=FeelTan%20Support`}
+              onClick={() => setSupportMenuOpen(false)}
+              className="text-rose-300 hover:text-rose-200"
+            >
+              {lang === 'th' ? 'ส่งอีเมล' : 'Email'}
+            </a>
+          </div>
+        )}
+      </div>
+
           </nav>
         )}
       </div>
