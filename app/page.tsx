@@ -423,6 +423,9 @@ const isUserRevokedLocally = (userId?: string, email?: string, username?: string
   }
 };
 
+// ตั้งค่าช่องทางติดต่อแอดมินตรงนี้
+const ADMIN_CONTACT_EMAIL = 'FeelTan@gmail.com';
+
 export default function FiewTanHomePage() {
   const [lang, setLang] = useState<Lang>('th');
   const t = UI_COPY[lang];
@@ -4014,7 +4017,19 @@ useEffect(() => {
               admin
             </button>
           </div>
-        </main>
+          {/* ปุ่มลอยติดต่อแอดมินทางอีเมล */}
+      <div className="fixed bottom-20 right-4 z-40">
+        <a
+          href={`mailto:${ADMIN_CONTACT_EMAIL}?subject=FeelTan%20Support`}
+          title="แจ้งปัญหา / ติดต่อแอดมินทางอีเมล"
+          className="flex items-center gap-2 rounded-full border border-rose-400/40 bg-[#1a0b12]/95 px-3.5 py-2 text-xs font-medium text-rose-200 shadow-lg backdrop-blur hover:bg-rose-900/70 transition"
+        >
+          <span className="h-2 w-2 rounded-full bg-rose-400 animate-pulse" />
+          <span>{lang === 'th' ? 'แจ้งปัญหา' : 'Support'}</span>
+        </a>
+      </div>
+
+    </main>
 
         {currentUser && (
           <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-rose-500/25 bg-[#090508]/95 px-1.5 py-1.5 backdrop-blur-md sm:rounded-b-[32px]">
