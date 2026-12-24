@@ -1530,6 +1530,59 @@ return () => {
     };
   }, [currentUser, lang, showToast]);
 
+  const handleForgotPassword = async () => {
+    if (!supabase?.auth) return;
+    const input = authUsername.trim();
+    if (!input) {
+      const msg =
+        lang === 'th'
+          ? 'กรุณากรอกอีเมลหรือ Username ที่ใช้สมัครก่อนกดลืมรหัสผ่าน'
+          : 'Please enter your email or username first.';
+      setAuthError(msg);
+      showToast(msg);
+      return;
+    }
+
+    let targetEmail = input.includes('@') ? input.toLowerCase() : '';
+    if (!targetEmail) {
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('email')
+        .ilike('username', input)
+        .limit(1)
+        .maybeSingle();
+      if (prof?.email) targetEmail = String(prof.email).toLowerCase();
+    }
+
+    if (!targetEmail) {
+      const msg =
+        lang === 'th'
+          ? 'ไม่พบอีเมลที่ผูกกับบัญชีนี้'
+          : 'No email found for this account.';
+      setAuthError(msg);
+      showToast(msg);
+      return;
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    if (error) {
+      const msg = lang === 'th' ? `ส่งลิงก์ไม่สำเร็จ: ${error.message}` : error.message;
+      setAuthError(msg);
+      showToast(msg);
+      return;
+    }
+
+    const okMsg =
+      lang === 'th'
+        ? `ส่งลิงก์รีเซ็ตรหัสผ่านไปที่ ${targetEmail} แล้ว กรุณาเช็กกล่องจดหมายหรือ Spam`
+        : `Password reset link sent to ${targetEmail}.`;
+    setAuthError(okMsg);
+    showToast(okMsg);
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -4294,6 +4347,15 @@ useEffect(() => {
                     }}
                     className="mt-1 w-full rounded-xl border border-rose-500/30 bg-[#0A0609] px-3 py-2 text-xs text-white focus:border-rose-400 focus:outline-none"
                   />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    className="text-[11px] text-rose-300 underline underline-offset-2 hover:text-rose-200"
+                  >
+                    {lang === 'th' ? 'ลืมรหัสผ่าน?' : 'Forgot password?'}
+                  </button>
                 </div>
               </div>
             )}
