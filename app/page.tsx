@@ -493,13 +493,7 @@ export default function FiewTanHomePage() {
           setUsersList(parsedUsers);
         }
       }
-      const rawBookings = window.localStorage.getItem("feeltan_bookings");
-      if (rawBookings) {
-        const parsedBookings = JSON.parse(rawBookings);
-        if (Array.isArray(parsedBookings)) {
-          setBookings(parsedBookings);
-        }
-      }
+      window.localStorage.removeItem("feeltan_bookings");
       const rawDraft = window.localStorage.getItem("feeltan_profile_draft");
       if (rawDraft) {
         const draft = JSON.parse(rawDraft);
@@ -524,6 +518,14 @@ export default function FiewTanHomePage() {
       }
     } catch {}
   }, []);
+
+  useEffect(() => {
+    // feeltan_bookings_reset_on_switch
+    setBookings([]);
+    try {
+      window.localStorage.removeItem("feeltan_bookings");
+    } catch {}
+  }, [currentUser?.id]);
 
   useEffect(() => {
     try {
