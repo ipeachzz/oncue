@@ -3389,15 +3389,13 @@ useEffect(() => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setNewPostType('seek')}
+                      onClick={() => showToast?.(lang === "th" ? "เมนูหางานปิดปรับปรุงชั่วคราว" : "Job seeking is temporarily under maintenance")} disabled
                       className={`rounded-xl border py-2 text-xs font-extrabold ${
                         newPostType === 'seek'
                           ? 'ruby-neon-btn border-rose-300 text-white'
                           : 'border-rose-500/25 bg-[#0A0609] text-neutral-300'
                       }`}
-                    >
-                      {t.postTypeSeek}
-                    </button>
+                    >{lang === 'th' ? 'หางาน (ปิดปรับปรุง)' : 'Find Work (Maintenance)'}</button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5">
