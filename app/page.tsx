@@ -2114,7 +2114,16 @@ return () => {
             console.warn('Profile upsert before post insert warning:', profileErr.message);
           }
 
-          let { error } = await supabase.from('posts').insert(payload);
+          const sanitizedPayload: Record<string, unknown> = { ...payload };
+          for (const key of ['author_id', 'user_id', 'owner_id', 'accepted_user_id', 'hired_user_id']) {
+            if (key in sanitizedPayload && !String(sanitizedPayload[key] || '').trim()) {
+              sanitizedPayload[key] = null;
+            }
+          }
+          if ('id' in sanitizedPayload && !String(sanitizedPayload.id || '').trim()) {
+            delete sanitizedPayload.id;
+          }
+          let { error } = await supabase.from('posts').insert(sanitizedPayload);
 
           if (error && error.message.includes('posts_author_id_fkey')) {
             // Fallback: look up an existing profile id or retry with null author_id if nullable
