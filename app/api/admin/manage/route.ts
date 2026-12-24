@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
     if (action === 'delete_post') {
       const postId = String(body?.postId || '').trim();
       if (!postId) return NextResponse.json({ error: 'postId is required' }, { status: 400 });
+      await admin.from('bookings').delete().eq('post_id', postId);
       const { error } = await admin.from('posts').delete().eq('id', postId);
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return NextResponse.json({ ok: true, deletedPostId: postId });

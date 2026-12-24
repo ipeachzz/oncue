@@ -284,12 +284,14 @@ export default function AdminPage() {
   const deletePost = async (id: string) => {
     if (!supabase) return;
     if (!window.confirm('ยืนยันลบโพสต์นี้?')) return;
+    await supabase.from('bookings').delete().eq('post_id', id);
     const { error } = await supabase.from('posts').delete().eq('id', id);
     if (error) {
       setMessage(`ลบโพสต์ไม่สำเร็จ: ${error.message}`);
       return;
     }
     setPosts((prev) => prev.filter((p) => p.id !== id));
+    setBookings((prev) => prev.filter((b) => b.post_id !== id));
   };
 
   const updateBookingStatus = async (id: string, status: string) => {
