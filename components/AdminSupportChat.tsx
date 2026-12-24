@@ -369,7 +369,7 @@ export default function AdminSupportChat(props: Props) {
   if (!isOpen) {
     if (props.hideFloatingButton) return null;
     return (
-      <div className="fixed bottom-5 right-4 z-50">
+      <div className="fixed bottom-24 right-4 z-50">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -383,7 +383,7 @@ export default function AdminSupportChat(props: Props) {
   }
 
   return (
-    <div className="fixed bottom-5 right-4 z-50">
+    <div className="fixed bottom-24 right-4 z-50">
       <div className="w-80 sm:w-96 rounded-2xl border border-rose-500/35 bg-[#140a10]/95 shadow-2xl backdrop-blur overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 bg-rose-950/60 border-b border-white/10">
           <div>
