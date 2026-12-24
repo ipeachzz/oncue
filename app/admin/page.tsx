@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
+import AdminSupportChat from '@/components/AdminSupportChat';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -11,7 +12,7 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 const ADMIN_USERNAME = process.env.NEXT_PUBLIC_ADMIN_USERNAME ?? '';
 const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD ?? '';
 
-type AdminTab = 'users' | 'posts' | 'bookings';
+type AdminTab = 'users' | 'posts' | 'bookings' | 'chat';
 
 interface ProfileRow {
   id: string;
@@ -414,6 +415,17 @@ export default function AdminPage() {
           >
             งาน / Bookings ({bookings.length})
           </button>
+            <button
+              type="button"
+              onClick={() => setTab('chat')}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                tab === 'chat'
+                  ? 'bg-rose-600 text-white'
+                  : 'border border-white/15 bg-white/5 text-neutral-300 hover:bg-white/10'
+              }`}
+            >
+              แชท
+            </button>
         </div>
 
         {tab === 'users' && (
@@ -679,6 +691,12 @@ export default function AdminPage() {
           </div>
         </div>
       )}
-    </main>
+    
+        {tab === 'chat' && (
+          <div className="mt-4">
+            <AdminSupportChat mode="admin" lang="th" />
+          </div>
+        )}
+</main>
   );
 }

@@ -9,6 +9,7 @@ import { CategoryFilter, CATEGORIES, type CategoryKey, type CrewCategoryKey } fr
 import { CompleteJobModal } from '@/components/CompleteJobModal';
 import ChatModal from '@/components/ChatModal';
 import { supabase } from '@/lib/supabase';
+import AdminSupportChat from '@/components/AdminSupportChat';
 
 const isValidUuid = (val: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
@@ -4029,7 +4030,14 @@ useEffect(() => {
         </a>
       </div>
 
-    </main>
+          <AdminSupportChat
+        mode="user"
+        currentUserId={currentUser?.id || null}
+        currentUsername={currentUser?.username || null}
+        currentEmail={currentUser?.email || null}
+        lang={lang}
+      />
+</main>
 
         {currentUser && (
           <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] border-t border-rose-500/25 bg-[#090508]/95 px-1.5 py-1.5 backdrop-blur-md sm:rounded-b-[32px]">
