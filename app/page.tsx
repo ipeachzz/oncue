@@ -2291,6 +2291,7 @@ return null;
               .eq('post_id', post.id)
               .eq('crew_id', currentUser.id);
           }
+          broadcastLiveSync('bookings_changed');
         })();
       }
 
