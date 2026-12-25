@@ -693,6 +693,11 @@ export default function FiewTanHomePage() {
     };
 
     void loadUnread();
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadUnread();
+      }
+    }, 8000);
 
     const channel = supabase
       .channel(`unread-badges-${myId}`)
@@ -712,6 +717,7 @@ export default function FiewTanHomePage() {
 
     return () => {
       void supabase?.removeChannel(channel);
+      window.clearInterval(pollTimer);
     };
   }, [currentUser, bookings]);
 
@@ -3707,7 +3713,18 @@ useEffect(() => {
                         {booking.status === 'confirmed' && (
                           <button
                             type="button"
-                            onClick={() => setActiveChatBooking(booking)}
+                            onClick={() => {
+                              const bId = String(booking.id);
+                              setUnreadCounts((prev) => (prev[bId] ? { ...prev, [bId]: 0 } : prev));
+                              setActiveChatBooking(booking);
+                              if (supabase && currentUser?.id) {
+                                void supabase
+                                  .from('chat_messages')
+                                  .update({ is_read: true })
+                                  .eq('booking_id', booking.id)
+                                  .neq('sender_id', currentUser.id);
+                              }
+                            }}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
                           >
                             <span>💬</span>
@@ -4112,7 +4129,7 @@ useEffect(() => {
               <button
                 type="button"
                 onClick={() => setActiveTab('feed')}
-                className={`rounded-xl py-2 text-[10px] font-extrabold transition ${
+                className={`relative rounded-xl py-2 text-[10px] font-extrabold transition ${
                   activeTab === 'feed'
                     ? 'ruby-active-pill border border-rose-400/50 text-rose-200'
                     : 'text-neutral-400 hover:text-rose-200'
