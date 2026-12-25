@@ -708,11 +708,10 @@ export default function FiewTanHomePage() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'chat_messages' },
         (payload) => {
-          const row = payload.new as { booking_id?: string; sender_id?: string };
-          const bId = String(row?.booking_id ?? '');
-          const senderId = String(row?.sender_id ?? '');
-          if (!bId || senderId === myId) return;
-          if (!myBookingSet.has(bId)) return;
+          const nextRow = (payload.new ?? {}) as { booking_id?: string; sender_id?: string };
+          const prevRow = (payload.old ?? {}) as { booking_id?: string; sender_id?: string };
+          const bId = String(nextRow.booking_id ?? prevRow.booking_id ?? '');
+          if (bId && !myBookingSet.has(bId)) return;
           void loadUnread();
         }
       )
