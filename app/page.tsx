@@ -703,7 +703,7 @@ export default function FiewTanHomePage() {
       .channel(`unread-badges-${myId}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
+        { event: '*', schema: 'public', table: 'chat_messages' },
         (payload) => {
           const row = payload.new as { booking_id?: string; sender_id?: string };
           const bId = String(row?.booking_id ?? '');
@@ -726,13 +726,7 @@ export default function FiewTanHomePage() {
 
   useEffect(() => {
     try {
-      const rawBookings = window.localStorage.getItem("feeltan_bookings");
-      if (rawBookings) {
-        const parsedBookings = JSON.parse(rawBookings);
-        if (Array.isArray(parsedBookings)) {
-          setBookings(parsedBookings);
-        }
-      }
+      window.localStorage.removeItem("feeltan_bookings");
     } catch {}
   }, []);
 
