@@ -1,7 +1,21 @@
 'use client';
 
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+
+function notifyUnreadSync() {
+  try {
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('feeltan-unread');
+      bc.postMessage({ type: 'unread-sync' });
+      bc.close();
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('feeltan:unread-sync'));
+    }
+  } catch {}
+}
 
 export interface ChatMessage {
   id: string;
@@ -50,6 +64,7 @@ export default function ChatModal({
       .eq('booking_id', String(bookingId))
       .neq('sender_id', String(currentUserId))
       .eq('is_read', false);
+      notifyUnreadSync();
     onMessagesRead?.(String(bookingId));
   }, [bookingId, currentUserId, onMessagesRead]);
 
@@ -136,6 +151,7 @@ export default function ChatModal({
       })
       .select()
       .single();
+      notifyUnreadSync();
 
     setSending(false);
 
