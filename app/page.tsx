@@ -681,7 +681,10 @@ export default function FiewTanHomePage() {
         .eq('is_read', false)
         .neq('sender_id', myId)
         .in('booking_id', myBookingIds);
-      if (error || !data) return;
+      if (error || !data) {
+        if (error) console.warn('[unread] loadUnread error:', error.message);
+        return;
+      }
 
       const counts: Record<string, number> = {};
       for (const row of data) {
@@ -720,6 +723,28 @@ export default function FiewTanHomePage() {
       window.clearInterval(pollTimer);
     };
   }, [currentUser, bookings]);
+
+  useEffect(() => {
+    if (activeChatBooking !== null || !currentUser?.id || !supabase) return;
+    const ids = bookings.map((b) => b.id).filter(Boolean);
+    if (ids.length === 0) return;
+    void supabase
+      .from('chat_messages')
+      .select('booking_id')
+      .eq('is_read', false)
+      .neq('sender_id', currentUser.id)
+      .in('booking_id', ids)
+      .then(({ data }) => {
+        if (!data) return;
+        const counts: Record<string, number> = {};
+        for (const row of data) {
+          const k = String(row.booking_id);
+          counts[k] = (counts[k] ?? 0) + 1;
+        }
+        setUnreadCounts(counts);
+      });
+  }, [activeChatBooking, currentUser?.id, bookings]);
+
 
 
 
