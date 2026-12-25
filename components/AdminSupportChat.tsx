@@ -230,7 +230,7 @@ export default function AdminSupportChat(props: Props) {
           ? props.currentUsername || 'Guest'
           : 'User',
       sender_email: isAdmin
-        ? 'FeelTan@gmail.com'
+        ? 'feeltan.support@gmail.com'
         : props.mode === 'user'
           ? props.currentEmail || null
           : null,
@@ -390,7 +390,7 @@ export default function AdminSupportChat(props: Props) {
             <p className="text-xs font-bold text-white">
               {lang === 'th' ? 'แชทแอดมินด่วน (เรียลไทม์)' : 'Live Admin Chat'}
             </p>
-            <p className="text-[10px] text-rose-200/75">FeelTan@gmail.com</p>
+            <p className="text-[10px] text-rose-200/75">feeltan.support@gmail.com</p>
           </div>
           <button
             type="button"
