@@ -700,7 +700,7 @@ export default function FiewTanHomePage() {
       if (document.visibilityState === 'visible') {
         void loadUnread();
       }
-    }, 8000);
+    }, 3000);
 
     const channel = supabase
       .channel(`unread-badges-${myId}`)
@@ -716,7 +716,14 @@ export default function FiewTanHomePage() {
           void loadUnread();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          void loadUnread();
+        }
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('[unread] realtime status:', status);
+        }
+      });
 
     return () => {
       void supabase?.removeChannel(channel);
