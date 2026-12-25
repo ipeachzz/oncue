@@ -711,6 +711,13 @@ export default function FiewTanHomePage() {
     };
     bc?.addEventListener('message', onBcMessage);
 
+    const syncChannel = supabase
+      .channel('feeltan-unread-sync')
+      .on('broadcast', { event: 'sync' }, () => {
+        void loadUnread();
+      })
+      .subscribe();
+
     const channel = supabase
       .channel(`unread-badges-${myId}`)
       .on(
@@ -734,6 +741,7 @@ export default function FiewTanHomePage() {
       });
 
     return () => {
+      void supabase?.removeChannel(syncChannel);
       void supabase?.removeChannel(channel);
       window.clearInterval(pollTimer);
 

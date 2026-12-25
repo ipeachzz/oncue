@@ -14,6 +14,12 @@ function notifyUnreadSync() {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('feeltan:unread-sync'));
     }
+    if (supabase) {
+      const ch = supabase.channel('feeltan-unread-sync');
+      void ch.send({ type: 'broadcast', event: 'sync', payload: {} }).finally(() => {
+        void supabase?.removeChannel(ch);
+      });
+    }
   } catch {}
 }
 
