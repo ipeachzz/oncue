@@ -702,6 +702,15 @@ export default function FiewTanHomePage() {
       }
     }, 3000);
 
+    const bc =
+      typeof window !== 'undefined' && 'BroadcastChannel' in window
+        ? new BroadcastChannel('feeltan-unread')
+        : null;
+    const onBcMessage = () => {
+      void loadUnread();
+    };
+    bc?.addEventListener('message', onBcMessage);
+
     const channel = supabase
       .channel(`unread-badges-${myId}`)
       .on(
@@ -727,7 +736,9 @@ export default function FiewTanHomePage() {
     return () => {
       void supabase?.removeChannel(channel);
       window.clearInterval(pollTimer);
-    };
+
+      bc?.removeEventListener('message', onBcMessage);
+      bc?.close();    };
   }, [currentUser, bookings]);
 
   useEffect(() => {
