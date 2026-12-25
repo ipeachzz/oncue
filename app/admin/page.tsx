@@ -369,10 +369,10 @@ export default function AdminPage() {
             </button>
         <div className="mt-2 text-center">
           <a
-            href="mailto:FeelTan@gmail.com?subject=FeelTan%20Support"
+            href="mailto:feeltan.support@gmail.com?subject=FeelTan%20Support"
             className="text-[11px] text-neutral-400 underline underline-offset-2 hover:text-rose-300 transition"
           >
-            ติดต่อแอดมิน (FeelTan@gmail.com)
+            ติดต่อแอดมิน (feeltan.support@gmail.com)
           </a>
         </div>
             <Link

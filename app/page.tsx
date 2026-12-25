@@ -425,7 +425,7 @@ const isUserRevokedLocally = (userId?: string, email?: string, username?: string
 };
 
 // ตั้งค่าช่องทางติดต่อแอดมินตรงนี้
-const ADMIN_CONTACT_EMAIL = 'FeelTan@gmail.com';
+const ADMIN_CONTACT_EMAIL = 'feeltan.support@gmail.com';
 
 export default function FiewTanHomePage() {
   const [lang, setLang] = useState<Lang>('th');
